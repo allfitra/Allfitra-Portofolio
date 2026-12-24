@@ -75,8 +75,8 @@ export default function StackImages({
               className="overflow-hidden rounded-md border-2 shadow-md"
               onClick={() => sendToBackOnClick && sendToBack(card.id)}
               animate={{
-                rotateZ: (cards.length - index - 1) * 4 + randomRotate,
-                scale: 1 + index * 0.06 - cards.length * 0.06,
+                rotateZ: (cards.length - index - 1) * 2.5 + randomRotate,
+                scale: 1 - (cards.length - index - 1) * 0.05,
                 transformOrigin: '90% 90%',
               }}
               initial={false}
@@ -95,7 +95,7 @@ export default function StackImages({
               <img
                 src={card.img}
                 loading="lazy"
-                alt={`card-${card.id}`}
+                alt={card.alt ?? ""}
                 className="pointer-events-none h-full w-full object-cover"
               />
             </motion.div>

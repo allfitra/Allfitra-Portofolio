@@ -11,7 +11,6 @@ function classNames(...classes) {
 
 const NAVIGATION = [
   { name: 'Base', href: '/world/home' },
-  { name: 'World Cup', href: '/world-cup' },
 ];
 
 export const SecondNavbar = () => {

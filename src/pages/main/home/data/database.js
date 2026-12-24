@@ -1,4 +1,4 @@
-import { Destimate, KetemuEnak, Kmm, WorldCup } from '@/assets/images/ImagesWork';
+import { AiVents, Destimate, KetemuEnak, Kmm } from '@/assets/images/ImagesWork';
 
 export const homeData = {
   name: 'Alfitra Fadjri',
@@ -17,16 +17,8 @@ export const email = 'alfitrafadjri00@gmail.com';
 
 export const featuredWork = [
   {
-    name: 'World Cup 2026 Predictor',
-    image: WorldCup,
-    description:
-      'A prediction game for the 2026 World Cup: pick the group stage and the full knockout bracket, then follow your score on a leaderboard fed by real match results.',
-    stack: ['React', 'Firestore', 'Tailwind CSS'],
-    href: '/world-cup-table',
-    linkLabel: 'See the results',
-  },
-  {
     name: 'Destimate',
+    color: '#1f45c4',
     image: Destimate,
     description:
       'A travel platform that shows the carbon emissions of each trip. Our team built the landing page and the CMS behind the mobile app.',
@@ -37,6 +29,7 @@ export const featuredWork = [
   },
   {
     name: 'Ketemu Enak',
+    color: '#b5492a',
     image: KetemuEnak,
     description:
       'A place to find culinary events in Greater Jakarta, connecting food lovers with event organizers and local businesses.',
@@ -47,6 +40,7 @@ export const featuredWork = [
   },
   {
     name: 'KMM UNJ',
+    color: '#0f6b45',
     image: Kmm,
     description:
       'The website of the Minangkabau student community at Universitas Negeri Jakarta, introducing its activities and members.',
@@ -54,6 +48,17 @@ export const featuredWork = [
     href: 'https://kmm-unj.vercel.app/',
     linkLabel: 'Visit site',
     repo: 'https://github.com/allfitra/KMM-UNJ_org-Profile',
+  },
+  {
+    name: 'AiVents',
+    color: '#6a3fb0',
+    image: AiVents,
+    description:
+      'An event portal for the Jakarta area. See what is on now or coming up, and plan a visit around it.',
+    stack: ['React', 'Tailwind CSS'],
+    href: 'https://ai-vents-production.vercel.app/',
+    linkLabel: 'Visit site',
+    repo: 'https://github.com/allfitra/aiVents',
   },
 ];
 
@@ -64,7 +69,6 @@ export const otherWork = [
   'YouTube Scraping - Python',
   'Open Desa',
   'Kueku - Website',
-  'AiVents (Portal Event Information)',
   'Detik Finance Clone - Landing Page',
   'Simple Calculator',
 ];

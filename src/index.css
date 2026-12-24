@@ -4,7 +4,7 @@
 
 /* Palet: teal dari logo AF, hijau tua dari jas almamater di foto, kuning sebagai penanda. */
 :root {
-  --bg-primary: #0e1816;
+  --bg-primary: #081311;
   --bg-secondary: #14211e;
   --bg-tertiary: #1c2c28;
   --card-bg: #14211e;
@@ -16,7 +16,9 @@
   --accent-secondary: #8fa39d;
   --accent-subtle: rgba(92, 201, 192, 0.12);
   --accent-border: rgba(92, 201, 192, 0.35);
-  --marker: #f3bd4b;
+  --marker: #ffb938;
+  --coral: #ff6b4a;
+  --name-front: var(--text-primary);
   --stage: #1d5a54;
   --danger: #ff8f85;
 
@@ -42,6 +44,7 @@ html:not(.dark) {
   --accent-secondary: #55665f;
   --accent-subtle: rgba(15, 111, 105, 0.09);
   --accent-border: rgba(15, 111, 105, 0.35);
+  --name-front: var(--coral);
   --stage: #8fd0c9;
   --danger: #b3261e;
 
@@ -63,22 +66,22 @@ html:not(.dark) {
 
 @layer base {
   html {
-    scroll-padding-top: 88px;
   }
 
   body {
     background: var(--bg-primary);
     color: var(--text-primary);
     font-family: 'Instrument Sans', system-ui, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Anybody', 'Instrument Sans', sans-serif;
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
 
@@ -92,6 +95,20 @@ html:not(.dark) {
   html {
     scroll-behavior: smooth;
   }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee {
+  animation: marquee 32s linear infinite;
+}
+
+.marquee-wrap:hover .marquee {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -110,11 +127,19 @@ html:not(.dark) {
   }
 
   .section {
-    @apply border-t border-[var(--glass-border)] py-20 md:py-28;
+    @apply min-h-[100svh] pb-20 pt-24 md:pb-24 md:pt-28;
   }
 
   .section-title {
-    @apply mb-10 text-4xl font-bold md:mb-14 md:text-5xl;
+    @apply mb-8 text-4xl font-extrabold leading-none sm:text-5xl md:mb-12 md:text-6xl;
+  }
+
+  .pill-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:scale-95;
+  }
+
+  .tile {
+    @apply relative overflow-hidden rounded-[28px] border border-[var(--glass-border)] bg-[var(--card-bg)] p-7;
   }
 
   .text-link {

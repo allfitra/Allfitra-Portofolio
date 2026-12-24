@@ -22,7 +22,7 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['Bricolage Grotesque', 'sans-serif'],
+        heading: ['Anybody', 'sans-serif'],
         sans: ['Instrument Sans', 'system-ui', 'sans-serif'],
       },
       colors: {
