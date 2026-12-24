@@ -1,17 +1,18 @@
 import {
   AlterraLogo,
+  DnaLogo,
   DtsLogo,
   GifLogo,
-  SiemensLogo,
-  DnaLogo,
   MostransLogo,
+  SiemensLogo,
 } from '@/assets/images/ImagesExperience';
 
 export const experiences = [
   {
+    group: 'work',
     title: 'Application Developer',
     company_name: 'PT. Mostrans Global Digiloc',
-    type_job: 'Fulltime',
+    type_job: 'Full-time',
     icon: MostransLogo,
     iconBg: '#f7b908',
     date: 'Dec 2025 - Present',
@@ -24,6 +25,7 @@ export const experiences = [
     ],
   },
   {
+    group: 'work',
     title: 'Frontend Developer',
     company_name: 'PT. Digital Nayaka Abinaya',
     type_job: 'Contract',
@@ -37,6 +39,7 @@ export const experiences = [
     ],
   },
   {
+    group: 'work',
     title: 'IT Developer and Team Support',
     company_name: 'Siemens',
     type_job: 'Internship',
@@ -50,9 +53,10 @@ export const experiences = [
     ],
   },
   {
+    group: 'program',
     title: 'Full Stack Engineer - GIGIH 3.0',
     company_name: 'GoTo Impact Foundation',
-    type_job: 'apptentice',
+    type_job: 'Apprenticeship',
     icon: GifLogo,
     iconBg: '#f7b908',
     date: 'Jun 2023 - Dec 2023',
@@ -66,6 +70,7 @@ export const experiences = [
     ],
   },
   {
+    group: 'program',
     title: 'Frontend Engineer',
     company_name: 'Alterra Academy',
     type_job: 'Bootcamp',
@@ -80,6 +85,7 @@ export const experiences = [
     ],
   },
   {
+    group: 'program',
     title: 'IT Support',
     company_name: 'Digital Talent Scholarship',
     type_job: 'Seasonal',
@@ -88,11 +94,12 @@ export const experiences = [
     date: 'Jun 2023 - Aug 2023',
     website: '',
     points: [
-      'learn various basic knowledge to become an IT support',
-      'some of the main materials learned are: Fundamentals of Technical Support, The Ins and Outs of Computer Networks, - Operating Systems, System Administration and IT Infrastructure Services, and IT Security Defense against Digital Crimes',
+      'Learned the fundamentals needed to work in IT support.',
+      'Covered technical support, computer networks, operating systems, system administration, IT infrastructure services, and IT security.',
     ],
   },
   {
+    group: 'program',
     title: 'Front-End Development',
     company_name: 'Digital Talent Scholarship',
     type_job: 'Seasonal',

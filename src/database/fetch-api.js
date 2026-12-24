@@ -1,6 +1,7 @@
 // importing db firebase
+import { addDoc, collection, getDocs } from 'firebase/firestore';
+
 import { db } from './firebase';
-import { collection, addDoc, getDocs } from 'firebase/firestore';
 
 export async function postMessage(itemData) {
   try {

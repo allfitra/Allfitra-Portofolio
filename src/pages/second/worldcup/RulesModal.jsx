@@ -1,6 +1,5 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Trophy, Swords, Star, Info, HelpCircle } from 'lucide-react';
+import { AnimatePresence,motion } from 'framer-motion';
+import { HelpCircle,Info, Star, Swords, Trophy, X } from 'lucide-react';
 
 const RulesModal = ({ isOpen, onClose }) => {
   return (

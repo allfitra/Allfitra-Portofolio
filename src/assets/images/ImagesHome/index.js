@@ -1,5 +1,3 @@
-import Avatar from './avatar.png';
-import Profile from './profile.png';
-import Photo from './Photo-2.png';
+import Portrait from './portrait.webp';
 
-export { Avatar, Profile, Photo };
+export { Portrait };

@@ -1,79 +1,140 @@
-/* Modern Premium Typography */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* === DARK MODE (Default) === */
+/* Palet: teal dari logo AF, hijau tua dari jas almamater di foto, kuning sebagai penanda. */
 :root {
-  /* Core Colors (Neutral Zinc) */
-  --bg-primary: #09090b;
-  --bg-secondary: #121215;
-  --bg-tertiary: #18181b;
-  
-  /* Primary Brand Accent (Teal / Tosca from AF Logo) & Neutral Secondary */
-  --accent-primary: #39afaf;
-  --accent-primary-hover: #2d8f8f;
-  --accent-secondary: #52525b;
-  --accent-subtle: rgba(57, 175, 175, 0.1);
-  --accent-border: rgba(57, 175, 175, 0.3);
+  --bg-primary: #0e1816;
+  --bg-secondary: #14211e;
+  --bg-tertiary: #1c2c28;
+  --card-bg: #14211e;
+  --pill-bg: #14211e;
 
-  /* Aliases mapped to main palette for consistency */
-  --accent-cyan: #39afaf;
-  --accent-purple: #39afaf;
-  --accent-pink: #39afaf;
-  
-  /* Text */
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-tertiary: #71717a;
+  --accent-primary: #5cc9c0;
+  --accent-primary-hover: #7ed8d0;
+  --accent-on: #0b1a18;
+  --accent-secondary: #8fa39d;
+  --accent-subtle: rgba(92, 201, 192, 0.12);
+  --accent-border: rgba(92, 201, 192, 0.35);
+  --marker: #f3bd4b;
+  --stage: #1d5a54;
+  --danger: #ff8f85;
 
-  /* Cards & Panels */
-  --card-bg: #121215;
-  --pill-bg: #121215;
-  --glass-border: #27272a;
-  --glass-border-hover: #39afaf;
-  --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --text-primary: #edf3f0;
+  --text-secondary: #b1c0bb;
+  --text-tertiary: #8a9b95;
+
+  --glass-border: #2a3d38;
+  --glass-border-hover: #5cc9c0;
+  --glass-shadow: none;
 }
 
-/* === LIGHT MODE override (applied via html.dark class toggle in ThemeProvider) === */
 html:not(.dark) {
-  --bg-primary: #f8fafc;
-  --bg-secondary: #f1f5f9;
-  --bg-tertiary: #e2e8f0;
-
-  --accent-primary: #2d8f8f;
-  --accent-primary-hover: #237070;
-  --accent-secondary: #64748b;
-  --accent-subtle: rgba(57, 175, 175, 0.1);
-  --accent-border: rgba(45, 143, 143, 0.35);
-
-  --accent-cyan: #2d8f8f;
-  --accent-purple: #2d8f8f;
-  --accent-pink: #2d8f8f;
-
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-tertiary: #64748b;
+  --bg-primary: #f3f6f4;
+  --bg-secondary: #e7edea;
+  --bg-tertiary: #d9e2de;
   --card-bg: #ffffff;
   --pill-bg: #ffffff;
-  --glass-border: #e2e8f0;
-  --glass-border-hover: #2d8f8f;
-  --glass-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+
+  --accent-primary: #0f6f69;
+  --accent-primary-hover: #0a5752;
+  --accent-on: #ffffff;
+  --accent-secondary: #55665f;
+  --accent-subtle: rgba(15, 111, 105, 0.09);
+  --accent-border: rgba(15, 111, 105, 0.35);
+  --stage: #8fd0c9;
+  --danger: #b3261e;
+
+  --text-primary: #11211d;
+  --text-secondary: #41534d;
+  --text-tertiary: #5c6e68;
+
+  --glass-border: #cbd7d2;
+  --glass-border-hover: #0f6f69;
+}
+
+/* Nama lama yang masih dipakai halaman lain. */
+:root,
+html:not(.dark) {
+  --accent-cyan: var(--accent-primary);
+  --accent-purple: var(--accent-primary);
+  --accent-pink: var(--accent-primary);
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 88px;
+  }
+
   body {
-    font-family: 'Outfit', 'Inter', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
     overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
     scroll-behavior: smooth;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', sans-serif;
-    letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  .section {
+    @apply border-t border-[var(--glass-border)] py-20 md:py-28;
+  }
+
+  .section-title {
+    @apply mb-10 text-4xl font-bold md:mb-14 md:text-5xl;
+  }
+
+  .text-link {
+    @apply inline-flex items-center gap-1.5 font-semibold text-[var(--accent-primary)] underline decoration-[var(--accent-border)] underline-offset-4 transition-colors hover:decoration-current;
+  }
+
+  .quiet-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-[var(--glass-border)] px-6 py-2.5 font-semibold transition-colors hover:border-[var(--accent-primary)];
+  }
+
+  .field-label {
+    @apply flex flex-col gap-1.5 text-sm font-medium text-[var(--text-secondary)];
+  }
+
+  .field {
+    @apply w-full rounded-md border-[var(--glass-border)] bg-[var(--bg-primary)] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:ring-[var(--accent-primary)];
+  }
+
+  .sign-out {
+    @apply fixed bottom-5 right-5 z-50 rounded-md border border-[var(--glass-border)] bg-[var(--card-bg)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)];
   }
 }
 
@@ -150,7 +211,7 @@ html:not(.dark) .card-panel {
 
 .premium-btn {
   background-color: var(--accent-primary);
-  color: #ffffff;
+  color: var(--accent-on);
   border: 1px solid transparent;
   border-radius: 6px;
   padding: 10px 24px;
@@ -202,4 +263,4 @@ html:not(.dark) .card-panel {
   mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   mask-repeat: no-repeat;
   mask-size: 100% 100%;
-}
+}

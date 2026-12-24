@@ -1,30 +1,22 @@
 import { useEffect, useState } from 'react';
-import { MoonIcon, SunIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { MoonIcon, SunIcon } from 'lucide-react';
+
+import afLogo from '@/assets/Content/logo.webp';
 import { useTheme } from '@/utils/themeContext';
-import { afLogo } from '@/assets/Content';
 
 function classNames(...classes) {
   return classes.filter(Boolean).join(' ');
 }
 
-export const SecondNavbar = () => {
-  const location = useLocation();
-  const [navigation, setNavigation] = useState([
-    { name: 'Base', href: '/world/home', current: location.pathname === '/world/home' },
-    { name: 'World Cup', href: '/world/cup', current: location.pathname === '/world/cup' },
-    // { name: 'PitBooth', href: '/world/pitbooth', current: location.pathname === '/world/pitbooth' },
-    // { name: 'Galery', href: '/world/galery', current: location.pathname === '/world/galery' },
-    // { name: 'Support Me', href: '/world/support-me', current: location.pathname === '/world/support-me' },
-  ]);
+const NAVIGATION = [
+  { name: 'Base', href: '/world/home' },
+  { name: 'World Cup', href: '/world-cup' },
+];
 
-  useEffect(() => {
-    const updatedNavigation = navigation.map((item) => ({
-      ...item,
-      current: location.pathname === item.href,
-    }));
-    setNavigation(updatedNavigation);
-  }, [location.pathname]);
+export const SecondNavbar = () => {
+  const { pathname } = useLocation();
+  const navigation = NAVIGATION.map((item) => ({ ...item, current: pathname === item.href }));
 
   return (
     <>

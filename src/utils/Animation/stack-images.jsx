@@ -1,5 +1,5 @@
-import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { useState } from 'react';
+import { motion, useMotionValue, useTransform } from 'framer-motion';
 
 function CardRotate({ children, onSendToBack, sensitivity }) {
   const x = useMotionValue(0);

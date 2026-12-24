@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Renderer, Transform, Vec3, Color, Polyline } from 'ogl';
+import { Color, Polyline,Renderer, Transform, Vec3 } from 'ogl';
 
 const Ribbons = ({
   colors = ['#FC8EAC'],

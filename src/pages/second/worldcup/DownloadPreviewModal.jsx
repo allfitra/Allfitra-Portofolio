@@ -1,6 +1,6 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Download, Share2, MessageCircle, Instagram, Check, Copy } from 'lucide-react';
+import { AnimatePresence,motion } from 'framer-motion';
+import { Check, Copy,Download, Instagram, MessageCircle, X } from 'lucide-react';
 
 const DownloadPreviewModal = ({ isOpen, onClose, imageUrl, onDownload, shareUrl, downloadType = 'all', onChangeType, isGenerating }) => {
   const [copied, setCopied] = React.useState(false);

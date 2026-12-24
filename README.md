@@ -33,3 +33,17 @@ $ npm run dev
 For any issues or queries, feel free to reach out to us on [My social media](https://www.linkedin.com/in/alfitra-fadjri/).
 
 # Thank You
+
+## Environment variables
+
+Copy `.env.example` to `.env`. Every variable starting with `VITE_` ends up in the public browser bundle, so never put a secret in one.
+
+## Security setup
+
+Login screens only hide the interface. The data is protected by these rules, which must be installed by hand:
+
+1. Firebase Console > Authentication: enable Email/Password and create one admin user.
+2. Put that user's UID in `firestore.rules`, then publish it in Firestore > Rules.
+3. Open `/world-cup-admin`, sign in, and run "Bersihkan Data Peserta" once.
+4. Supabase > Authentication: create one user and turn off public sign-ups.
+5. Put that user's UID in `supabase/policies.sql`, then run it in the SQL Editor. Any other app using `money_management` must sign in too.

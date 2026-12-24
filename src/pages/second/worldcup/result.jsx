@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, CheckCircle2, Star, Swords, Loader2, ArrowLeft, Calendar, Search } from 'lucide-react';
+import { useCallback,useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import FlagIcon from './FlagIcon';
-import { db } from '../../../database/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { AnimatePresence,motion } from 'framer-motion';
+import { ArrowLeft, Calendar, CheckCircle2, Loader2, Search,Swords, Trophy } from 'lucide-react';
+
+import { db } from '../../../database/firebase';
+
+import FlagIcon from './FlagIcon';
 import Footer from './Footer';
 
-const NUM_GROUPS = 12;
-const MAX_GROUPS_WITH_THREE = 8;
 
 const WORLD_CUP_GROUPS = [
   { id: 'A', teams: ['Mexico', 'South Africa', 'South Korea', 'Czech Republic'] },
@@ -96,7 +96,7 @@ const parseMatchDateTimeToWIB = (dateStr, timeStr) => {
       return { date: dateStr, time: timeStr };
     }
 
-    const [_, hh, mm, offset] = match;
+    const [, hh, mm, offset] = match;
     let utcHourDiff = 0;
     if (offset) {
       utcHourDiff = parseInt(offset, 10);
@@ -128,8 +128,8 @@ const parseMatchDateTimeToWIB = (dateStr, timeStr) => {
   }
 };
 
-const pialaImg = new URL('../../../assets/images/ImagesWorldCup/piala.png', import.meta.url).href;
-const logoWorldCupImg = new URL('../../../assets/images/ImagesWorldCup/logo-world-cup.png', import.meta.url).href;
+const pialaImg = new URL('../../../assets/images/ImagesWorldCup/piala.webp', import.meta.url).href;
+const logoWorldCupImg = new URL('../../../assets/images/ImagesWorldCup/logo-world-cup.webp', import.meta.url).href;
 
 export const CupResultPage = () => {
   const [showKnockoutBracket, setShowKnockoutBracket] = useState(false);
@@ -149,13 +149,11 @@ export const CupResultPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSyncingMatches, setIsSyncingMatches] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState(new Date());
-  const [isSilentSyncing, setIsSilentSyncing] = useState(false);
 
   // Load schedules and live results from API with automatic background polling
   useEffect(() => {
     const fetchMatches = async (silent = false) => {
       if (!silent) setIsSyncingMatches(true);
-      else setIsSilentSyncing(true);
 
       try {
         const res = await fetch('https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json');
@@ -168,7 +166,6 @@ export const CupResultPage = () => {
         console.error("Gagal mengambil data jadwal pertandingan:", err);
       } finally {
         setIsSyncingMatches(false);
-        setIsSilentSyncing(false);
       }
     };
 
@@ -272,7 +269,7 @@ export const CupResultPage = () => {
       try {
         const timeMatch = match.originalTime.match(/^(\d{2}):(\d{2})\s+UTC([+-]\d+)?$/);
         if (!timeMatch) return false;
-        const [_, hh, mm, offset] = timeMatch;
+        const [, hh, mm, offset] = timeMatch;
         let utcHourDiff = 0;
         if (offset) utcHourDiff = parseInt(offset, 10);
         const [year, month, day] = match.originalDate.split('-').map(Number);
@@ -463,7 +460,6 @@ export const CupResultPage = () => {
         if (h2hMatch) {
           const [s1, s2] = h2hMatch.score.ft;
           const t1 = mapApiToLocalTeam(h2hMatch.team1);
-          const t2 = mapApiToLocalTeam(h2hMatch.team2);
 
           let aScore = 0;
           let bScore = 0;
@@ -676,7 +672,7 @@ export const CupResultPage = () => {
     connectMatches('SF_R', 'F_1', 'right', semiWinners['SF_R']);
 
     setSvgPaths(paths);
-  }, [roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners, finalWinner]);
+  }, [roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners]);
 
   useEffect(() => {
     updateSvgPaths();
@@ -752,7 +748,6 @@ export const CupResultPage = () => {
     );
   }
 
-  const groupsWithThreeCount = Object.values(groupAdvancers).filter(t => t.length === 3).length;
 
   return (
     <div className="min-h-screen bg-[#07070a] text-zinc-100 pt-10 pb-4 px-4 sm:px-6 lg:px-8 relative overflow-hidden">

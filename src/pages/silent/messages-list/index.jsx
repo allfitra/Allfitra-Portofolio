@@ -1,9 +1,11 @@
-import { MainLayout } from '@/components/Layouts';
-import { getMessages } from '@/database/fetch-api';
 import { useEffect, useState } from 'react';
 import { Fade } from 'react-awesome-reveal';
 
-export const MessagesListPage = () => {
+import { FirebaseGate } from '@/components/Auth/FirebaseGate';
+import { MainLayout } from '@/components/Layouts';
+import { getMessages } from '@/database/fetch-api';
+
+const MessagesTable = () => {
   const [messagesData, setMessagesData] = useState([]);
 
   useEffect(() => {
@@ -28,7 +30,6 @@ export const MessagesListPage = () => {
   }, []);
 
   return (
-    <MainLayout title="Messages List">
       <div className="overflow-x-hidden">
         <Fade direction="down">
           <h1 className="text-center font-serif text-4xl font-bold">Messages List</h1>
@@ -80,6 +81,13 @@ export const MessagesListPage = () => {
           </div>
         </div>
       </div>
-    </MainLayout>
   );
 };
+
+export const MessagesListPage = () => (
+  <MainLayout title="Messages List">
+    <FirebaseGate title="Pesan masuk">
+      <MessagesTable />
+    </FirebaseGate>
+  </MainLayout>
+);

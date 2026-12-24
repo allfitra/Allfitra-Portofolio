@@ -1,9 +1,9 @@
 import { Helmet } from 'react-helmet-async';
 
-export const Head = ({ title = '', description = '' }) => {
-  return (
-    <Helmet title={title ? `Allfitra | ${title}` : undefined} defaultTitle="Allfitra">
-      <meta name="description" content={description ? `${description}` : 'My portofolio'} />
-    </Helmet>
-  );
-};
+const DEFAULT_TITLE = 'Alfitra Fadjri, Software Engineer';
+
+export const Head = ({ title }) => (
+  <Helmet>
+    <title>{title ? `${title} | Alfitra Fadjri` : DEFAULT_TITLE}</title>
+  </Helmet>
+);

@@ -1,18 +1,19 @@
+import { GithubIcon, GlobeIcon } from 'lucide-react';
+
 import {
   AndroidLogo,
   BootstrapLogo,
   CssLogo,
+  ExpoLogo,
   HtmlLogo,
   JavascriptLogo,
   KotlinLogo,
   LaravelLogo,
-  ReactLogo,
-  TailwindLogo,
   PythonLogo,
+  ReactLogo,
   SeleniumLogo,
-  ExpoLogo,
+  TailwindLogo,
 } from '@/assets/images/ImagesProject';
-import { GithubIcon, GlobeIcon } from 'lucide-react';
 
 export const ProjectData = {
   title: 'My Projects List',
@@ -22,13 +23,13 @@ export const ProjectData = {
       projects: [
         {
           id: 1,
-          name: 'Personal Portofolio',
+          name: 'Personal Portfolio',
           description:
             'A website that aims to display personal biodata, as well as a showcase for skills and expertise that is made as attractive as possible so that it is easy to access and use.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             { href: 'https://github.com/allfitra/Portofolio', icon: GithubIcon, label: 'Github' },
@@ -42,7 +43,7 @@ export const ProjectData = {
             'The financial management and daily needs application aims to collect all daily needs in one application. The application is intended for personal use.',
           tools: {
             react: { name: 'React Native', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: ExpoLogo },
+            expo: { name: 'Expo', logo: ExpoLogo },
           },
           action: [
             {
@@ -59,12 +60,12 @@ export const ProjectData = {
             'A website that displays event information in the Jakarta area. Here users can find out information about events that are taking place or will take place so that they can organize plans to visit the event.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             { href: 'https://github.com/allfitra/aiVents', icon: GithubIcon, label: 'Github' },
-            { href: 'https://ai-vents.vercel.app/', icon: GlobeIcon, label: 'Globe' },
+            { href: 'https://ai-vents-production.vercel.app/', icon: GlobeIcon, label: 'Globe' },
           ],
         },
         {
@@ -75,7 +76,7 @@ export const ProjectData = {
           tools: {
             html: { name: 'HTML', logo: HtmlLogo },
             css: { name: 'CSS', logo: CssLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             { href: 'https://github.com/allfitra/Calculator', icon: GithubIcon, label: 'Github' },
@@ -107,7 +108,7 @@ export const ProjectData = {
         },
         {
           id: 6,
-          name: 'YouTube Scrapping - Python',
+          name: 'YouTube Scraping - Python',
           description:
             'Project for collect data from YouTube videos — including video IDs, URLs, and user comments — by utilizing Python-based tools like Selenium WebDriver and BeautifulSoup for dynamic web scraping',
           tools: {
@@ -145,8 +146,8 @@ export const ProjectData = {
             'KMM (Komunitas Mahasiswa Minangkabau) is a student organization at Universitas Negeri Jakarta that focuses on the Minangkabau culture and community. This website serves as a platform to introduce KMM UNJ, its activities, and its members.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             {
@@ -173,8 +174,8 @@ export const ProjectData = {
             'A platform for travelers to implement carbon emission usage transparency features for each user-selected destination trip, this website serves as a bridge for users between the Destimate basic website and mobile app.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             {
@@ -192,8 +193,8 @@ export const ProjectData = {
             'The CMS Destimate is a web application designed to effectively manage content for the Destimate mobile application and serves as a centralized platform for organizing and updating related to tours and user account settings.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             {
@@ -211,8 +212,8 @@ export const ProjectData = {
             'KetemuEnak-FE is a website that aims to be an exciting culinary event discovery platform designed to connect food enthusiasts, event organizers, and local businesses in Greater Jakarta.',
           tools: {
             react: { name: 'React', logo: ReactLogo },
-            tailwind: { name: 'tailwind', logo: TailwindLogo },
-            javascript: { name: 'Javascript', logo: JavascriptLogo },
+            tailwind: { name: 'Tailwind CSS', logo: TailwindLogo },
+            javascript: { name: 'JavaScript', logo: JavascriptLogo },
           },
           action: [
             {
@@ -229,8 +230,8 @@ export const ProjectData = {
           description:
             'A mobile application that helps provide information related to villages in Indonesia with features in the form of a means of connecting and information containers for village communities.',
           tools: {
-            android: { name: 'android', logo: AndroidLogo },
-            kotlin: { name: 'kotlin', logo: KotlinLogo },
+            android: { name: 'Android', logo: AndroidLogo },
+            kotlin: { name: 'Kotlin', logo: KotlinLogo },
           },
           action: [
             {
@@ -246,8 +247,8 @@ export const ProjectData = {
           description:
             'An e-commerce website dedicated to the sale of cakes both privately and in partnership with cake merchants.',
           tools: {
-            laravel: { name: 'laravel', logo: LaravelLogo },
-            bootstrap: { name: 'bootstrap', logo: BootstrapLogo },
+            laravel: { name: 'Laravel', logo: LaravelLogo },
+            bootstrap: { name: 'Bootstrap', logo: BootstrapLogo },
           },
           action: [
             {

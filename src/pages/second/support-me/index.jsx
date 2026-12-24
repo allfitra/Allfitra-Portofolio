@@ -1,6 +1,6 @@
-import { SecondLayout } from '@/components/Layouts';
 import { BanknoteIcon, ContactIcon } from 'lucide-react';
-import React from 'react';
+
+import { SecondLayout } from '@/components/Layouts';
 
 export const SupportMe = () => {
   return (

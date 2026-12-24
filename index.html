@@ -1,10 +1,36 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth dark" style="scroll-padding-top: 50px">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/Content/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>allfitra</title>
+    <title>Alfitra Fadjri, Software Engineer</title>
+    <meta
+      name="description"
+      content="Alfitra Fadjri is a software engineer in Indonesia building full-stack web applications with React, Node.js and GraphQL."
+    />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://allfitra-fadjri.my.id/" />
+    <meta property="og:title" content="Alfitra Fadjri, Software Engineer" />
+    <meta
+      property="og:description"
+      content="Full-stack web applications with React, Node.js and GraphQL."
+    />
+    <meta property="og:image" content="https://allfitra-fadjri.my.id/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"
+    />
+
+    <script>
+      // Terapkan tema tersimpan sebelum halaman digambar agar tidak berkedip.
+      if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark');
+    </script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-6PYV6Y8GYV"></script>
@@ -14,7 +40,6 @@
         dataLayer.push(arguments);
       }
       gtag('js', new Date());
-
       gtag('config', 'G-6PYV6Y8GYV');
     </script>
   </head>

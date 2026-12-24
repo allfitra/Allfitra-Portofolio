@@ -1,6 +1,6 @@
-import React from 'react';
-import { Globe, Heart, Instagram, Coins } from 'lucide-react';
-import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.png';
+import { Coins,Globe, Heart, Instagram } from 'lucide-react';
+
+import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.webp';
 
 const Footer = () => {
   return (
