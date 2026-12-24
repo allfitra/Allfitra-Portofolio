@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
-import { SecondLayout } from '@/components/Layouts';
+import { useState } from 'react';
 import ColorPicker from 'react-pick-color';
+
 import { ColorPickerIcon } from '@/assets/NewWorld';
+import { SecondLayout } from '@/components/Layouts';
+import { useTheme } from '@/utils/themeContext';
+
 import { CameraComponent } from './components/cameraPackage';
 import { imageThemes } from './data/imageTheme';
-import { useTheme } from '@/utils/themeContext';
 
 export const Pitbooth = () => {
   const imageColorDefault = '#39afaf';
@@ -30,8 +32,6 @@ export const Pitbooth = () => {
 };
 
 const ImageBackgroundPackage = ({ imageBackground, onBackgroundChange }) => {
-  const { theme } = useTheme();
-
   return (
     <div className="mt-8 flex flex-col md:flex-row items-center md:items-start justify-between gap-6 w-full max-w-4xl mx-auto card-panel p-6">
       <div className="flex flex-col sm:flex-row w-full gap-6 items-center">

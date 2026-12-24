@@ -1,18 +1,22 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, CheckCircle2, RotateCcw, Star, Swords, Save, Send, Loader2, X, AlertTriangle, Lock, Download, Share2, Search, ArrowLeft, HelpCircle, FileText, ExternalLink, Edit } from 'lucide-react';
+import { useCallback,useEffect, useMemo, useRef, useState } from 'react';
+import { Link,useSearchParams } from 'react-router-dom';
+import { collection, doc, getDocs, onSnapshot } from 'firebase/firestore';
+import { AnimatePresence,motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { useSearchParams, Link } from 'react-router-dom';
-import DownloadTemplate from './DownloadTemplate';
-import RulesModal from './RulesModal';
-import DownloadPreviewModal from './DownloadPreviewModal';
-import Footer from './Footer';
-import pialaImg from '../../../assets/images/ImagesWorldCup/piala.png';
-import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.png';
-import FlagIcon from './FlagIcon';
-import { db } from '../../../database/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, onSnapshot, setDoc, query, where } from 'firebase/firestore';
+import { ArrowLeft, CheckCircle2, Download,ExternalLink, FileText, HelpCircle, Loader2, Lock, RotateCcw, Search, Share2, Star, Swords, Trophy } from 'lucide-react';
 
+import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.webp';
+import pialaImg from '../../../assets/images/ImagesWorldCup/piala.webp';
+import { db } from '../../../database/firebase';
+
+import DownloadPreviewModal from './DownloadPreviewModal';
+import DownloadTemplate from './DownloadTemplate';
+import FlagIcon from './FlagIcon';
+import Footer from './Footer';
+import RulesModal from './RulesModal';
+
+// Turnamen sudah selesai: halaman ini arsip, prediksi tidak bisa dikirim atau diubah lagi.
+const SUBMISSIONS_LOCKED = true;
 const STORAGE_KEY = 'worldcup_2026_bracket_v4';
 const NUM_GROUPS = 12;
 const MAX_GROUPS_WITH_THREE = 8;
@@ -81,19 +85,6 @@ const assignThirdPlaceTeams = (groupAdvancers) => {
   return result;
 };
 
-const getInitials = (name) =>
-  name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-
-const getBadgeColor = (name) => {
-  const hash = (name || '').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  const colors = [
-    'from-red-500 to-orange-600', 'from-blue-500 to-indigo-600',
-    'from-green-500 to-emerald-600', 'from-yellow-500 to-amber-600',
-    'from-purple-500 to-pink-600', 'from-pink-500 to-rose-600',
-    'from-cyan-500 to-blue-600',
-  ];
-  return colors[hash % colors.length];
-};
 
 
 const MAX_POSSIBLE_SCORE = 176;
@@ -175,10 +166,6 @@ const calculateKnockoutScore = (userPred, official) => {
   return score;
 };
 
-const calculateScore = (userPred, official) => {
-  return calculateGroupScore(userPred, official) + calculateKnockoutScore(userPred, official);
-};
-
 const encodeState = (state, username) => {
   try {
     const payload = {
@@ -234,7 +221,9 @@ const loadFromStorage = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch (_) { }
+  } catch {
+    // Data tersimpan rusak: mulai dari kosong.
+  }
   return null;
 };
 
@@ -258,66 +247,11 @@ export const CupPage = () => {
   const [finalWinner, setFinalWinner] = useState(() => decodedState?.finalWinner ?? saved?.finalWinner ?? null);
   const [savedAt, setSavedAt] = useState(saved?.savedAt ?? null);
   const [activeGroupTab, setActiveGroupTab] = useState('A-F');
-  const [saveFlash, setSaveFlash] = useState(false);
-  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [inputName, setInputName] = useState(() => decodedState?.username || localStorage.getItem('worldcup_username') || '');
-  const [inputContact, setInputContact] = useState(() => localStorage.getItem('worldcup_contact') || '');
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState(null); // 'success' | 'error' | null
-  const [errorMsg, setErrorMsg] = useState('');
-  const [hasSubmitted, setHasSubmitted] = useState(() => localStorage.getItem('worldcup_submitted') === 'true');
+  const [hasSubmitted] = useState(() => localStorage.getItem('worldcup_submitted') === 'true');
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadType, setDownloadType] = useState('all'); // 'all' | 'group'
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
-  const [usernameStatus, setUsernameStatus] = useState(null); // 'new' | 'existing_mine' | 'existing_others' | null
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
-
-  const checkUsernameAvailability = useCallback(async (name) => {
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setUsernameStatus(null);
-      return;
-    }
-    setIsCheckingUsername(true);
-    try {
-      const localUsername = localStorage.getItem('worldcup_username') || '';
-      const localDocId = localStorage.getItem('worldcup_doc_id');
-
-      const q = query(collection(db, "worldCup"), where("username", "==", trimmed));
-      const querySnapshot = await getDocs(q);
-
-      if (querySnapshot.empty) {
-        setUsernameStatus('new');
-      } else {
-        const docs = querySnapshot.docs;
-        const hasMatchedLocalDocId = docs.some(d => d.id === localDocId);
-
-        if (hasMatchedLocalDocId || (localUsername && localUsername.toLowerCase() === trimmed.toLowerCase())) {
-          setUsernameStatus('existing_mine');
-          // Use existing matched doc ID if possible, otherwise use the first one (most recent)
-          const activeDoc = docs.find(d => d.id === localDocId) || docs[0];
-          localStorage.setItem('worldcup_doc_id', activeDoc.id);
-        } else {
-          setUsernameStatus('existing_others');
-        }
-      }
-    } catch (err) {
-      console.error("Error checking username availability:", err);
-    } finally {
-      setIsCheckingUsername(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isSaveModalOpen) {
-      setUsernameStatus(null);
-      return;
-    }
-    const timer = setTimeout(() => {
-      checkUsernameAvailability(inputName);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [inputName, isSaveModalOpen, checkUsernameAvailability]);
 
   // Real-time leaderboard states
   const [officialResult, setOfficialResult] = useState(null);
@@ -326,54 +260,6 @@ export const CupPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [viewingUser, setViewingUser] = useState(null);
   const [leaderboardTab, setLeaderboardTab] = useState('overall'); // 'overall' | 'group' | 'knockout'
-
-  const activePred = useMemo(() => {
-    if (viewingUser) {
-      return viewingUser.predictionData;
-    }
-    if (isSharedView) {
-      const groupStage = Object.keys(decodedState?.groupAdvancers || {}).map(gId => ({
-        group: gId,
-        selected: decodedState.groupAdvancers[gId] || []
-      }));
-      return {
-        groupStage,
-        bracket: {
-          roundOf32Winners: decodedState?.roundOf32Winners || {},
-          roundOf16Winners: decodedState?.roundOf16Winners || {},
-          quarterWinners: decodedState?.quarterWinners || {},
-          semiWinners: decodedState?.semiWinners || {},
-          champion: decodedState?.finalWinner || null
-        }
-      };
-    }
-    const groupStage = Object.keys(groupAdvancers).map(gId => ({
-      group: gId,
-      selected: groupAdvancers[gId] || []
-    }));
-    return {
-      groupStage,
-      bracket: {
-        roundOf32Winners,
-        roundOf16Winners,
-        quarterWinners,
-        semiWinners,
-        champion: finalWinner
-      }
-    };
-  }, [viewingUser, isSharedView, decodedState, groupAdvancers, roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners, finalWinner]);
-
-  const displayGroupScore = useMemo(() => {
-    return calculateGroupScore(activePred, officialResult);
-  }, [activePred, officialResult]);
-
-  const displayKnockoutScore = useMemo(() => {
-    return calculateKnockoutScore(activePred, officialResult);
-  }, [activePred, officialResult]);
-
-  const displayOverallScore = useMemo(() => {
-    return displayGroupScore + displayKnockoutScore;
-  }, [displayGroupScore, displayKnockoutScore]);
 
   const handleSelectLeaderboardUser = (user) => {
     if (!user.predictionData) return;
@@ -623,7 +509,7 @@ export const CupPage = () => {
 
   // ── Group selection ───────────────────────────────────────────────────────
   const handleTeamClick = (groupId, team) => {
-    if (hasSubmitted || isSharedView || viewingUser || officialResult?.submissionsLocked) return;
+    if (hasSubmitted || isSharedView || viewingUser || SUBMISSIONS_LOCKED) return;
     const current = groupAdvancers[groupId] || [];
     const currentGroupsWithThree = Object.values(groupAdvancers).filter(t => t.length === 3).length;
 
@@ -668,144 +554,8 @@ export const CupPage = () => {
     setSavedAt(ts);
   }, [groupAdvancers, roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners, finalWinner, isSharedView]);
 
-  // ── Build JSON ────────────────────────────────────────────────────────────
-  const buildPredictionJSON = () => ({
-    savedAt: new Date().toISOString(),
-    groupStage: WORLD_CUP_GROUPS.map(g => ({
-      group: g.id, selected: groupAdvancers[g.id] ?? [],
-      rank1: groupAdvancers[g.id]?.[0] ?? null,
-      rank2: groupAdvancers[g.id]?.[1] ?? null,
-      rank3: groupAdvancers[g.id]?.[2] ?? null,
-    })),
-    thirdPlaceAssignment: Object.fromEntries(
-      Object.entries(thirdPlaceAssignment).map(([k, v]) => [k, v?.team ?? null])
-    ),
-    bracket: { roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners, champion: finalWinner },
-  });
-
-  // ── Firebase Integration / Saving ─────────────────────────────────────────
-  const handleSaveToFirebase = () => {
-    if (hasSubmitted || isSharedView) return;
-    setIsSaveModalOpen(true);
-    setSaveStatus(null);
-    setErrorMsg('');
-  };
-
-  const submitPredictionToFirebase = async () => {
-    if (hasSubmitted || isSharedView) {
-      setErrorMsg('Anda sudah mengirimkan hasil prediksi atau sedang melihat link share.');
-      return;
-    }
-    if (!inputName.trim()) {
-      setErrorMsg('Nama tidak boleh kosong');
-      return;
-    }
-
-    // Schema Validation: Ensure group predictions are complete
-    if (!isComplete) {
-      setErrorMsg('Harap lengkapi semua prediksi Fase Grup (pilih tim lolos).');
-      return;
-    }
-
-    // Schema Validation: Ensure all 31 matches have winners selected
-    const r32Matches = getRoundOf32Matches();
-    const r16Matches = getRoundOf16Matches();
-    const qfMatches = getQuarterMatches();
-    const sfMatches = getSemiMatches();
-
-    const missing = [];
-    r32Matches.left.concat(r32Matches.right).forEach(m => {
-      if (!roundOf32Winners[m.id]) missing.push('Babak 32 Besar');
-    });
-    r16Matches.left.concat(r16Matches.right).forEach(m => {
-      if (!roundOf16Winners[m.id]) missing.push('Babak 16 Besar');
-    });
-    qfMatches.left.concat(qfMatches.right).forEach(m => {
-      if (!quarterWinners[m.id]) missing.push('Perempat Final');
-    });
-    if (!semiWinners[sfMatches.left.id] || !semiWinners[sfMatches.right.id]) {
-      missing.push('Semi Final');
-    }
-    if (!finalWinner) {
-      missing.push('Juara Dunia');
-    }
-
-    if (missing.length > 0) {
-      setErrorMsg(`Harap lengkapi semua pertandingan bagan gugur (${[...new Set(missing)].join(', ')}).`);
-      return;
-    }
-
-    if (usernameStatus === 'existing_others') {
-      setErrorMsg('Username sudah digunakan oleh peserta lain. Harap gunakan nama lain.');
-      return;
-    }
-
-    setIsSaving(true);
-    setErrorMsg('');
-    try {
-      localStorage.setItem('worldcup_username', inputName.trim());
-      localStorage.setItem('worldcup_contact', inputContact.trim());
-
-      const predictionData = {
-        ...buildPredictionJSON(),
-        username: inputName.trim(),
-        contact: inputContact.trim() || '',
-      };
-
-      let existingDocId = localStorage.getItem('worldcup_doc_id');
-
-      // Fallback: If no doc ID in localStorage, but username matches previous local submission, query Firestore to prevent duplicate names
-      if (!existingDocId && localStorage.getItem('worldcup_username') === inputName.trim()) {
-        try {
-          const q = query(collection(db, "worldCup"), where("username", "==", inputName.trim()));
-          const querySnapshot = await getDocs(q);
-          if (!querySnapshot.empty) {
-            const docs = querySnapshot.docs;
-            // Sort to find the most recent prediction document in case there are duplicates already
-            docs.sort((a, b) => new Date(b.data().savedAt || 0) - new Date(a.data().savedAt || 0));
-            existingDocId = docs[0].id;
-            localStorage.setItem('worldcup_doc_id', existingDocId);
-          }
-        } catch (e) {
-          console.error("Gagal melakukan pencarian nama duplikat:", e);
-        }
-      }
-
-      if (existingDocId) {
-        await setDoc(doc(db, "worldCup", existingDocId), predictionData);
-        console.log("Document updated with ID: ", existingDocId);
-      } else {
-        const docRef = await addDoc(collection(db, "worldCup"), predictionData);
-        console.log("Document written with ID: ", docRef.id);
-        localStorage.setItem('worldcup_doc_id', docRef.id);
-      }
-
-      localStorage.setItem('worldcup_submitted', 'true');
-      setHasSubmitted(true);
-
-      setSaveStatus('success');
-      flashSave();
-      if (officialResult?.leaderboardOpened) {
-        fetchLeaderboardSubmissions(officialResult); // Reload live leaderboard
-      }
-
-      setTimeout(() => {
-        setIsSaveModalOpen(false);
-        setSaveStatus(null);
-        // Buka modal preview download langsung
-        handleDownloadBracket();
-      }, 2000);
-    } catch (error) {
-      console.error("Error saving to Firestore:", error);
-      setSaveStatus('error');
-      setErrorMsg(error.message || 'Gagal menyimpan prediksi. Coba lagi.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   const resetPrediction = () => {
-    if (hasSubmitted || isSharedView || viewingUser || officialResult?.submissionsLocked) return;
+    if (hasSubmitted || isSharedView || viewingUser || SUBMISSIONS_LOCKED) return;
     setGroupAdvancers({}); setRoundOf32Winners({}); setRoundOf16Winners({});
     setQuarterWinners({}); setSemiWinners({}); setFinalWinner(null);
     localStorage.removeItem(STORAGE_KEY);
@@ -905,7 +655,6 @@ export const CupPage = () => {
     }
   };
 
-  const flashSave = () => { setSaveFlash(true); setTimeout(() => setSaveFlash(false), 2000); };
 
   const getFilteredGroups = () => {
     if (activeGroupTab === 'A-F') return WORLD_CUP_GROUPS.slice(0, 6);
@@ -918,7 +667,7 @@ export const CupPage = () => {
     const isT1 = winnerState[match.id] === match.t1;
     const isT2 = winnerState[match.id] === match.t2;
     const TeamBtn = ({ team, isWinner, onClick }) => {
-      const isClickable = team && !hasSubmitted && !isSharedView && !viewingUser && !officialResult?.submissionsLocked;
+      const isClickable = team && !hasSubmitted && !isSharedView && !viewingUser && !SUBMISSIONS_LOCKED;
       let btnStyle = "";
       if (isWinner) {
         btnStyle = "bg-blue-600 text-white shadow-md shadow-blue-700/30 cursor-default";
@@ -975,11 +724,6 @@ export const CupPage = () => {
   const sf = getSemiMatches();
   const finalMatch = getFinalMatch();
 
-  const r32Done = Object.keys(roundOf32Winners).length >= 16;
-  const r16Done = Object.keys(roundOf16Winners).length >= 8;
-  const qfDone = Object.keys(quarterWinners).length >= 4;
-  const sfDone = semiWinners['SF_L'] && semiWinners['SF_R'];
-
   // SVG Bracket Connector Lines Calculation
   const [svgPaths, setSvgPaths] = useState([]);
 
@@ -1019,9 +763,6 @@ export const CupPage = () => {
       const d = `M ${start.x} ${start.y} C ${controlX} ${start.y}, ${controlX} ${end.y}, ${end.x} ${end.y}`;
       paths.push({ d, isActive });
     };
-
-    const r32Matches = getRoundOf32Matches();
-    const r16Matches = getRoundOf16Matches();
 
     // R32 -> R16 Left
     connectMatches('R32_L1', 'R16_L1', 'left', roundOf32Winners['R32_L1']);
@@ -1068,7 +809,7 @@ export const CupPage = () => {
     connectMatches('SF_R', 'F_1', 'right', semiWinners['SF_R']);
 
     setSvgPaths(paths);
-  }, [isComplete, roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners, finalWinner]);
+  }, [isComplete, roundOf32Winners, roundOf16Winners, quarterWinners, semiWinners]);
 
   useEffect(() => {
     updateSvgPaths();
@@ -1124,24 +865,24 @@ export const CupPage = () => {
 
         <div className="animate-marquee flex shrink-0 justify-around min-w-full gap-8">
           <span className="text-[11px] font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-amber-400 to-emerald-400 uppercase">
-            {officialResult?.submissionsLocked
+            {SUBMISSIONS_LOCKED
               ? '🔒 PENGISIAN PREDIKSI TELAH DITUTUP! SELURUH BRACKET TELAH DIKUNCI UNTUK PENILAIAN POIN LEADERBOARD. SELAMAT BERTANDING!'
               : '🏆 PENGISIAN PREDIKSI AKAN DITUTUP PADA 17 JUNI 2026! SEGERA LENGKAPI DAN SUBMIT PREDIKSI TERBAIKMU SEBELUM BATAS WAKTU!'}
           </span>
           <span className="text-[11px] font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-amber-400 to-emerald-400 uppercase">
-            {officialResult?.submissionsLocked
+            {SUBMISSIONS_LOCKED
               ? '🔒 PENGISIAN PREDIKSI TELAH DITUTUP! SELURUH BRACKET TELAH DIKUNCI UNTUK PENILAIAN POIN LEADERBOARD. SELAMAT BERTANDING!'
               : '🏆 PENGISIAN PREDIKSI AKAN DITUTUP PADA 17 JUNI 2026! SEGERA LENGKAPI DAN SUBMIT PREDIKSI TERBAIKMU SEBELUM BATAS WAKTU!'}
           </span>
         </div>
         <div className="animate-marquee flex shrink-0 justify-around min-w-full gap-8" aria-hidden="true">
           <span className="text-[11px] font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-amber-400 to-emerald-400 uppercase">
-            {officialResult?.submissionsLocked
+            {SUBMISSIONS_LOCKED
               ? '🔒 PENGISIAN PREDIKSI TELAH DITUTUP! SELURUH BRACKET TELAH DIKUNCI UNTUK PENILAIAN POIN LEADERBOARD. SELAMAT BERTANDING!'
               : '🏆 PENGISIAN PREDIKSI AKAN DITUTUP PADA 17 JUNI 2026! SEGERA LENGKAPI DAN SUBMIT PREDIKSI TERBAIKMU SEBELUM BATAS WAKTU!'}
           </span>
           <span className="text-[11px] font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-amber-400 to-emerald-400 uppercase">
-            {officialResult?.submissionsLocked
+            {SUBMISSIONS_LOCKED
               ? '🔒 PENGISIAN PREDIKSI TELAH DITUTUP! SELURUH BRACKET TELAH DIKUNCI UNTUK PENILAIAN POIN LEADERBOARD. SELAMAT BERTANDING!'
               : '🏆 PENGISIAN PREDIKSI AKAN DITUTUP PADA 17 JUNI 2026! SEGERA LENGKAPI DAN SUBMIT PREDIKSI TERBAIKMU SEBELUM BATAS WAKTU!'}
           </span>
@@ -1240,14 +981,6 @@ export const CupPage = () => {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 predictor-actions">
-              <AnimatePresence>
-                {saveFlash && (
-                  <motion.span initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                    className="bg-green-500/15 border border-green-500/30 text-green-400 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 animate-pulse">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Tersimpan!
-                  </motion.span>
-                )}
-              </AnimatePresence>
               {savedAt && !isSharedView && (
                 <span className="text-[11px] text-zinc-600 bg-zinc-900/50 border border-white/5 px-3 py-1.5 rounded-lg">
                   Autosave · {new Date(savedAt).toLocaleTimeString('id-ID')}
@@ -1256,8 +989,8 @@ export const CupPage = () => {
               {!isSharedView && (
                 <button
                   onClick={resetPrediction}
-                  disabled={hasSubmitted || officialResult?.submissionsLocked || viewingUser}
-                  className={`border border-white/5 text-zinc-400 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${hasSubmitted || officialResult?.submissionsLocked ? 'bg-zinc-950/20 text-zinc-500 cursor-not-allowed opacity-50' : 'bg-zinc-900/60 hover:bg-zinc-800'}`}
+                  disabled={hasSubmitted || SUBMISSIONS_LOCKED || viewingUser}
+                  className={`border border-white/5 text-zinc-400 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${hasSubmitted || SUBMISSIONS_LOCKED ? 'bg-zinc-950/20 text-zinc-500 cursor-not-allowed opacity-50' : 'bg-zinc-900/60 hover:bg-zinc-800'}`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Reset
                 </button>
@@ -1281,39 +1014,15 @@ export const CupPage = () => {
                 </button>
               )}
               {!isSharedView && (
-                officialResult?.submissionsLocked ? (
-                  <button disabled className="bg-zinc-900/40 border border-white/5 text-zinc-500 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-not-allowed">
-                    <Lock className="w-3.5 h-3.5 text-zinc-500" /> Pengisian Ditutup
-                  </button>
-                ) : hasSubmitted ? (
-                  <div className="flex items-center gap-2">
-                    <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 select-none shadow-md shadow-emerald-950/10">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> Terkirim: {inputName}
-                    </div>
-                    {!viewingUser && (
-                      <button
-                        onClick={() => setHasSubmitted(false)}
-                        className="bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/25 text-blue-400 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-blue-950/10 hover:scale-[1.02] active:scale-[0.98]"
-                      >
-                        <Edit className="w-3.5 h-3.5 text-blue-400" /> Ubah Prediksi
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    {!viewingUser && (
-                      <button onClick={handleSaveToFirebase} className="bg-emerald-600/10 hover:bg-emerald-600/20 border border-emerald-500/20 text-emerald-400 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5">
-                        <Save className="w-3.5 h-3.5" /> Simpan Hasil
-                      </button>
-                    )}
-                  </>
-                )
+                <span className="bg-zinc-900/40 border border-white/5 text-zinc-500 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-zinc-500" /> Pengisian Ditutup
+                </span>
               )}
             </div>
           </div>
 
           {/* Leaderboard di Kanan */}
-          {!officialResult?.submissionsLocked ? (
+          {!SUBMISSIONS_LOCKED ? (
             <div className="flex-shrink-0 w-64 bg-zinc-950/60 border border-zinc-800/80 rounded-2xl p-4 shadow-xl relative overflow-hidden backdrop-blur-sm">
               <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-xl pointer-events-none" />
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-900">
@@ -1462,7 +1171,7 @@ export const CupPage = () => {
 
 
         <div className="relative">
-          <div className={officialResult?.submissionsLocked && !isSharedView && !viewingUser ? 'blur-md pointer-events-none select-none h-[650px] overflow-hidden' : ''}>
+          <div className={SUBMISSIONS_LOCKED && !isSharedView && !viewingUser ? 'blur-md pointer-events-none select-none h-[650px] overflow-hidden' : ''}>
             {/* ── STEP 1: GROUP SELECTION ── */}
             <div className="mb-10 mt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 border-b border-zinc-800 pb-5">
@@ -1568,7 +1277,7 @@ export const CupPage = () => {
 
             {/* ── STEP 2: BRACKET ── */}
             <AnimatePresence>
-              {isComplete && !(officialResult?.submissionsLocked && !isSharedView && !viewingUser) && (
+              {isComplete && !(SUBMISSIONS_LOCKED && !isSharedView && !viewingUser) && (
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
                   <div className="flex items-center gap-3 border-b border-zinc-800 pb-5">
                     <span className="w-7 h-7 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center font-black text-xs border border-blue-500/25">2</span>
@@ -1713,21 +1422,7 @@ export const CupPage = () => {
                                   >
                                     <ArrowLeft className="w-3.5 h-3.5" /> Buat Prediksi Saya Sendiri
                                   </button>
-                                ) : hasSubmitted ? (
-                                  <button
-                                    disabled
-                                    className="w-full bg-zinc-900 border border-white/5 text-zinc-500 font-extrabold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Prediksi Sudah Terkirim
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={handleSaveToFirebase}
-                                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-lg shadow-emerald-950/20 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
-                                  >
-                                    <Send className="w-3.5 h-3.5" /> Submit Hasil Prediksi
-                                  </button>
-                                )}
+                                ) : null}
                                 {/* {isComplete && (
                               <button
                                 onClick={handleShareLink}
@@ -1779,195 +1474,8 @@ export const CupPage = () => {
           )}
         </AnimatePresence> */}
 
-            {/* ── MODAL KIRIM/SIMPAN KE FIREBASE ── */}
-            <AnimatePresence>
-              {isSaveModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                  {/* Backdrop */}
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => !isSaving && setIsSaveModalOpen(false)}
-                    className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-                  />
-
-                  {/* Modal Card */}
-                  <motion.div
-                    initial={{ scale: 0.95, y: 15, opacity: 0 }}
-                    animate={{ scale: 1, y: 0, opacity: 1 }}
-                    exit={{ scale: 0.95, y: 15, opacity: 0 }}
-                    className="relative w-full max-w-md bg-zinc-950 border border-zinc-800/80 rounded-2xl p-6 shadow-2xl overflow-hidden z-10"
-                  >
-                    {/* Decorative Blur BG */}
-                    <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-                    <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-
-                    {/* Close Button */}
-                    {!isSaving && (
-                      <button
-                        onClick={() => setIsSaveModalOpen(false)}
-                        className="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    )}
-
-                    {saveStatus === 'success' ? (
-                      // Success State
-                      <div className="flex flex-col items-center text-center py-6">
-                        <motion.div
-                          initial={{ scale: 0.5, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                          className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4 shadow-lg shadow-emerald-500/10"
-                        >
-                          <CheckCircle2 className="w-8 h-8" />
-                        </motion.div>
-                        <h3 className="text-lg font-bold text-white mb-2">Prediksi Berhasil Disimpan!</h3>
-                        <p className="text-xs text-zinc-400 max-w-xs">
-                          Terima kasih <strong>{inputName}</strong>! Prediksi Anda telah terkirim.
-                        </p>
-                      </div>
-                    ) : (
-                      // Input/Form and Error States
-                      <div>
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                            <Trophy className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-base font-bold text-white">Simpan Prediksi Anda</h3>
-                            <p className="text-[11px] text-zinc-500">
-                              {finalWinner ? 'Kirim prediksi lengkap Anda ke Leaderboard' : 'Simpan progress prediksi Anda'}
-                            </p>
-                          </div>
-                        </div>
-
-                        {errorMsg && (
-                          <div className="mb-4 flex items-start gap-2 bg-rose-500/15 border border-rose-500/30 text-rose-400 px-3.5 py-2.5 rounded-xl text-xs font-semibold">
-                            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                            <span>{errorMsg}</span>
-                          </div>
-                        )}
-
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2 pl-1">
-                              Nama / Username
-                            </label>
-                            <input
-                              type="text"
-                              value={inputName}
-                              onChange={(e) => {
-                                setInputName(e.target.value);
-                                if (errorMsg) setErrorMsg('');
-                              }}
-                              placeholder="Masukkan nama Anda..."
-                              maxLength={30}
-                              disabled={isSaving}
-                              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-650 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
-                            />
-                            {isCheckingUsername && (
-                              <p className="text-[10px] text-zinc-500 mt-1.5 pl-1 flex items-center gap-1">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-450" /> Memeriksa ketersediaan nama...
-                              </p>
-                            )}
-                            {!isCheckingUsername && usernameStatus === 'existing_mine' && (
-                              <div className="mt-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2 text-[10px] text-amber-400 font-medium leading-relaxed">
-                                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                                <span>Username ini terdaftar sebagai milik Anda di perangkat ini. Mengirim ulang akan <strong>memperbarui/mengganti</strong> data prediksi Anda sebelumnya.</span>
-                              </div>
-                            )}
-                            {!isCheckingUsername && usernameStatus === 'existing_others' && (
-                              <div className="mt-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2 text-[10px] text-rose-400 font-medium leading-relaxed">
-                                <X className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                                <span>Username ini sudah digunakan oleh peserta lain. Harap gunakan nama/username lain.</span>
-                              </div>
-                            )}
-                            {!isCheckingUsername && usernameStatus === 'new' && inputName.trim() && (
-                              <p className="text-[10px] text-emerald-400 mt-1.5 pl-1 flex items-center gap-1 font-medium">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-450" /> Username tersedia!
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between mb-2 pl-1">
-                              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider">
-                                Kontak (No. WA / Akun Sosmed)
-                              </label>
-                              <span className="text-[9px] text-zinc-500 font-bold uppercase italic">Opsional</span>
-                            </div>
-                            <input
-                              type="text"
-                              value={inputContact}
-                              onChange={(e) => setInputContact(e.target.value)}
-                              placeholder="Contoh: @username / 081234..."
-                              maxLength={50}
-                              disabled={isSaving}
-                              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
-                            />
-                            <p className="text-[9px] text-zinc-500 mt-1.5 pl-1 italic">
-                              *Hanya untuk dihubungi jika Anda menang. Tidak akan dipublikasikan.
-                            </p>
-                            <p className="text-[9px] text-zinc-500 mt-1.5 pl-1 italic">
-                              (PS: Hadiah bisa ada dan tidak, tergantung mood admin. jangan berharap banyak!!)
-                            </p>
-                          </div>
-
-                          <div className="bg-zinc-900/50 border border-zinc-800/50 rounded-xl p-3 text-[11px] text-zinc-400 space-y-1">
-                            <div className="flex justify-between">
-                              <span>Status Prediksi:</span>
-                              <span className={finalWinner ? 'text-amber-400 font-bold' : 'text-blue-400 font-bold'}>
-                                {finalWinner ? 'Complete' : 'Draft (Belum Lengkap)'}
-                              </span>
-                            </div>
-                            {finalWinner && (
-                              <div className="flex justify-between">
-                                <span>Prediksi Juara:</span>
-                                <span className="text-white font-extrabold">{finalWinner}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex gap-3 pt-2">
-                            <button
-                              type="button"
-                              onClick={() => setIsSaveModalOpen(false)}
-                              disabled={isSaving}
-                              className="flex-1 bg-zinc-900 hover:bg-zinc-800 border border-white/5 text-zinc-400 font-bold py-3 rounded-xl text-xs transition-colors disabled:opacity-50"
-                            >
-                              Batal
-                            </button>
-                            <button
-                              type="button"
-                              onClick={submitPredictionToFirebase}
-                              disabled={isSaving || !inputName.trim() || !finalWinner || usernameStatus === 'existing_others' || isCheckingUsername}
-                              className="flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/30 disabled:text-zinc-500 text-white font-bold py-3 rounded-xl text-xs transition-all flex items-center justify-center gap-2"
-                            >
-                              {isSaving ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  Menyimpan...
-                                </>
-                              ) : (
-                                <>
-                                  <Send className="w-3.5 h-3.5" />
-                                  Kirim Prediksi
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
             {/* ── TRANSPARENCY: 3RD PLACE QUALIFICATION ── */}
-            {isComplete && !(officialResult?.submissionsLocked && !isSharedView && !viewingUser) && (
+            {isComplete && !(SUBMISSIONS_LOCKED && !isSharedView && !viewingUser) && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -2014,7 +1522,7 @@ export const CupPage = () => {
               </motion.div>
             )}
           </div>
-          {officialResult?.submissionsLocked && !isSharedView && !viewingUser && (
+          {SUBMISSIONS_LOCKED && !isSharedView && !viewingUser && (
 
             <div className="absolute inset-0 bg-black/60 backdrop-blur-md z-30 rounded-3xl flex flex-col items-center justify-center p-4 sm:p-8 border border-white/5 min-h-[600px]">
               <div className="w-full max-w-2xl bg-zinc-950/90 border border-zinc-800/80 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-md flex flex-col max-h-[85%]">

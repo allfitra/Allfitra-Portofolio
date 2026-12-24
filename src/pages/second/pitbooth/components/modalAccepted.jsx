@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export const ModalAccepted = ({ isOpen, onClose, onConfirm }) => {
   const [show, setShow] = useState(false);
@@ -77,7 +77,7 @@ export const ModalAccepted = ({ isOpen, onClose, onConfirm }) => {
               onClick={onConfirm}
               className="inline-flex items-center rounded-lg bg-red-600 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-red-300 dark:focus:ring-red-800"
             >
-              Yes, I'm sure
+              Yes, I’m sure
             </button>
             <button
               onClick={handleClose}

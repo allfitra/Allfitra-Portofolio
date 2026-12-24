@@ -1,7 +1,9 @@
-import React, { forwardRef, useMemo } from 'react';
+import { forwardRef, useMemo } from 'react';
+
+import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.webp';
+import pialaImg from '../../../assets/images/ImagesWorldCup/piala.webp';
+
 import FlagIcon from './FlagIcon';
-import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.png';
-import pialaImg from '../../../assets/images/ImagesWorldCup/piala.png';
 
 const WORLD_CUP_GROUPS = [
   { id: 'A', teams: ['Mexico', 'South Africa', 'South Korea', 'Czech Republic'] },
@@ -76,10 +78,6 @@ export const DownloadTemplate = forwardRef(({
   isKnockoutPhase = true
 }, ref) => {
 
-  const groupsWithThreeCount = useMemo(() =>
-    Object.values(groupAdvancers).filter(t => t.length === 3).length,
-    [groupAdvancers]);
-
   const isComplete = useMemo(() => {
     const vals = Object.values(groupAdvancers);
     if (vals.length !== 12) return false;
@@ -92,12 +90,11 @@ export const DownloadTemplate = forwardRef(({
     return assignThirdPlaceTeams(groupAdvancers);
   }, [groupAdvancers, isComplete]);
 
-  const g1 = (id) => groupAdvancers[id]?.[0] ?? null;
-  const g2 = (id) => groupAdvancers[id]?.[1] ?? null;
-  const g3 = (slot) => thirdPlaceAssignment[slot]?.team ?? null;
-
   const r32 = useMemo(() => {
     if (!isComplete) return { left: [], right: [] };
+    const g1 = (id) => groupAdvancers[id]?.[0] ?? null;
+    const g2 = (id) => groupAdvancers[id]?.[1] ?? null;
+    const g3 = (slot) => thirdPlaceAssignment[slot]?.team ?? null;
     return {
       left: [
         { id: 'R32_L1', t1: g1('E'), t2: g3('3ABCDF'), desc: '1E vs 3ABCDF' },
@@ -165,7 +162,7 @@ export const DownloadTemplate = forwardRef(({
     return { id: 'F_1', t1: semiWinners['SF_L'], t2: semiWinners['SF_R'] };
   }, [semiWinners]);
 
-  const MatchBlock = ({ match, winners, roundKey }) => {
+  const MatchBlock = ({ match, winners }) => {
     if (!match) return null;
     const isT1Winner = winners[match.id] === match.t1 && match.t1;
     const isT2Winner = winners[match.id] === match.t2 && match.t2;

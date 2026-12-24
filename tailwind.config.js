@@ -22,8 +22,8 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['Poppins', 'sans-serif'],
-        sans: ['Inter', 'sans-serif'],
+        heading: ['Bricolage Grotesque', 'sans-serif'],
+        sans: ['Instrument Sans', 'system-ui', 'sans-serif'],
       },
       colors: {
         greyDestimate: {
@@ -124,5 +124,5 @@ export default {
       },
     },
   },
-  plugins: [require('@tailwindcss/forms'), require('@tailwindcss/typography')],
+  plugins: [require('@tailwindcss/forms')],
 };

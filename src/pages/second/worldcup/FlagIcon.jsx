@@ -1,4 +1,3 @@
-import React from 'react';
 
 const FLAG_MAPPING = {
   'United States': '01_USA',
@@ -51,6 +50,7 @@ const FLAG_MAPPING = {
   'Haiti': '48_Haiti'
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const getFlagUrl = (teamName) => {
   const fileName = FLAG_MAPPING[teamName];
   if (!fileName) return '';

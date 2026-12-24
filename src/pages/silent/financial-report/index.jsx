@@ -1,28 +1,29 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Trash, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+
+import { SupabaseGate } from '@/components/Auth/SupabaseGate';
 import { SecondLayout } from '@/components/Layouts';
 import supabase from '@/utils/Database/supabase';
-import { EyeIcon, EyeOffIcon, Rotate3DIcon, Trash, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
 
 const formatCurrency = (amount) => {
   return `Rp ${amount.toLocaleString('id-ID')}`;
 };
 
-export const FinancialReport = () => {
+const getToday = () => new Date().toISOString().split('T')[0];
+
+const getStartDateDefault = () => {
+  const date = new Date();
+  date.setMonth(date.getMonth() - 1);
+  date.setDate(28);
+  return date.toISOString().split('T')[0];
+};
+
+const Report = () => {
   const [balanjoData, setBalanjoData] = useState([]);
-  const [lockPass, setLockPass] = useState('');
-  const [unlocked, setUnlocked] = useState(sessionStorage.getItem('unlocked') === 'true');
   const [loading, setLoading] = useState(true);
 
-  const getStartDateDefault = () => {
-    const date = new Date();
-    date.setMonth(date.getMonth() - 1);
-    date.setDate(28);
-    return date.toISOString().split('T')[0];
-  };
-  const today = new Date().toISOString().split('T')[0];
-
   const [startDate, setStartDate] = useState(getStartDateDefault());
-  const [endDate, setEndDate] = useState(today);
+  const [endDate, setEndDate] = useState(getToday);
 
   const [showAllData, setShowAllData] = useState(false);
 
@@ -32,16 +33,9 @@ export const FinancialReport = () => {
       setEndDate('');
     } else {
       setStartDate(getStartDateDefault());
-      setEndDate(today);
+      setEndDate(getToday());
     }
   }, [showAllData]);
-
-  useEffect(() => {
-    if (lockPass === '230701') {
-      setUnlocked(true);
-      sessionStorage.setItem('unlocked', true);
-    }
-  }, [lockPass]);
 
   useEffect(() => {
     getBalanjoData();
@@ -118,10 +112,6 @@ export const FinancialReport = () => {
   }, [balanjoData]);
 
   return (
-    <SecondLayout title="Financial Report">
-      {!unlocked ? (
-        <LockScreen lockPass={lockPass} setLockPass={setLockPass} />
-      ) : (
         <div className="flex flex-col gap-6">
           <div className="mt-4 flex justify-center">
             <h1 className="text-3xl font-bold">Balanjo Report</h1>
@@ -228,8 +218,7 @@ export const FinancialReport = () => {
             />
           )}
         </div>
-      )}
-    </SecondLayout>
+
   );
 };
 
@@ -294,31 +283,10 @@ const BalanjoContent = ({ filteredData, onDelete }) => {
   );
 };
 
-const LockScreen = ({ lockPass, setLockPass }) => {
-  const [showPassword, setShowPassword] = useState(false);
-  return (
-    <div className="absolute inset-0 z-0 flex flex-col items-center justify-center gap-5 bg-black opacity-95">
-      <div className="flex gap-1">
-        <div className="relative w-full py-1">
-          <input
-            placeholder="Password"
-            type={showPassword ? 'text' : 'password'}
-            value={lockPass}
-            onChange={(e) => setLockPass(e.target.value)}
-            className="w-full rounded p-3 pr-10 text-black"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-          >
-            {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
-          </button>
-        </div>
-        <button onClick={() => setLockPass('')} className="flex w-16 items-center justify-center rounded-xl p-1">
-          <Rotate3DIcon color="green" size={40} />
-        </button>
-      </div>
-    </div>
-  );
-};
+export const FinancialReport = () => (
+  <SecondLayout title="Financial Report">
+    <SupabaseGate title="Balanjo Report">
+      <Report />
+    </SupabaseGate>
+  </SecondLayout>
+);

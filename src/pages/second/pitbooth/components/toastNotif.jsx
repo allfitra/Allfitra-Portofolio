@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export const SuccessToast = ({ showTime }) => {
   const [show, setShow] = useState(true);
@@ -22,7 +22,7 @@ export const SuccessToast = ({ showTime }) => {
     }, intervalTime);
 
     return () => clearInterval(interval);
-  }, [show]);
+  }, [show, showTime]);
 
   if (!show) return null;
 

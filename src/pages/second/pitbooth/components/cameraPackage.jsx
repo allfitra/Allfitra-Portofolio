@@ -1,8 +1,10 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Camera } from 'react-camera-pro';
-import { useTheme } from '@/utils/themeContext';
-import { ModalAccepted } from './modalAccepted';
+
 import supabase from '@/utils/Database/supabase';
+import { useTheme } from '@/utils/themeContext';
+
+import { ModalAccepted } from './modalAccepted';
 import { SuccessToast } from './toastNotif';
 
 export const CameraComponent = ({ imageBackground }) => {
@@ -10,7 +12,7 @@ export const CameraComponent = ({ imageBackground }) => {
   const camera = useRef(null);
 
   const [images, setImages] = useState([]);
-  const [maxPhotos, setMaxPhoto] = useState(2);
+  const maxPhotos = 2;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [onUpload, setOnUpload] = useState(false);
 
@@ -299,7 +301,7 @@ const PhotoResult = ({ images, imageBackground }) => {
           />
         ))
       ) : (
-        <span className="text-white">Let's Take the Photo</span>
+        <span className="text-white">Let’s Take the Photo</span>
       )}
     </div>
   );

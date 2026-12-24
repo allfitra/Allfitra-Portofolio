@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { MainLayout } from '@/components/Layouts';
-import { useTheme } from '@/utils/themeContext';
+import { useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 
+import { MainLayout } from '@/components/Layouts';
 // fetch api
 import { postMessage } from '@/database/fetch-api';
+import { useTheme } from '@/utils/themeContext';
+
+import 'react-toastify/dist/ReactToastify.css';
 
 export const AnonymousPage = () => {
   const { theme } = useTheme();
@@ -56,13 +57,15 @@ const MessageBox = ({ theme, username, setUsername, message, setMessage }) => {
     }
 
     const itemData = {
-      username: username.trim() === '' ? 'anonymous' : username,
-      message: message,
+      username: username.trim() || 'anonymous',
+      message: message.trim(),
       createdAt: new Date().toISOString(),
     };
 
     postMessage(itemData)
       .then(() => {
+        setUsername('');
+        setMessage('');
         toast.success(
           <div className="text-sm">
             <p className="font-bold">Pesan berhasil dikirim!</p>
@@ -74,10 +77,6 @@ const MessageBox = ({ theme, username, setUsername, message, setMessage }) => {
             icon: <SuccessSendIcon />,
           }
         );
-      })
-      .finally(() => {
-        setUsername('');
-        setMessage('');
       })
       .catch((error) => {
         console.error('Error sending message:', error);
@@ -104,6 +103,7 @@ const MessageBox = ({ theme, username, setUsername, message, setMessage }) => {
           <input
             type="text"
             value={username}
+            maxLength={50}
             onChange={handleUsernameChange}
             placeholder="anonymous"
             className="w-full rounded-md p-3 focus:outline-none transition-colors duration-200"
@@ -123,6 +123,7 @@ const MessageBox = ({ theme, username, setUsername, message, setMessage }) => {
             id="message"
             name="message"
             value={message}
+            maxLength={1000}
             onChange={handleMessageChange}
             placeholder="Type your message here..."
             className="w-full h-full min-h-[160px] rounded-md p-4 focus:outline-none transition-colors duration-200 resize-none"
@@ -256,7 +257,7 @@ const HaveFunBox = ({ onSelectMessage }) => {
 
         {/* Message Content */}
         <p className={`text-sm font-medium leading-relaxed my-2 transition-all duration-200 ${isSpinning ? 'opacity-30 scale-95' : 'opacity-100 scale-100'}`} style={{ color: 'var(--text-primary)' }}>
-          "{SUGGESTED_MESSAGES[messageIndex]}"
+          “{SUGGESTED_MESSAGES[messageIndex]}”
         </p>
 
         {/* Action Buttons inside Card */}
@@ -304,7 +305,7 @@ const HaveFunBox = ({ onSelectMessage }) => {
 
         <div className="flex flex-col gap-2.5">
           <p className="text-xs font-semibold leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-            "Menikmati hari ini dengan santai sambil ditemani segelas kopi hangat. Selalu siap buat dengerin cerita atau curhatan seru darimu. Drop a message! ☕"
+            “Menikmati hari ini dengan santai sambil ditemani segelas kopi hangat. Selalu siap buat dengerin cerita atau curhatan seru darimu. Drop a message! ☕”
           </p>
 
           <div className="flex flex-wrap gap-2">

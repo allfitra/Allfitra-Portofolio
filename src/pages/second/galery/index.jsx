@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
+
+import { PhotoContact4 } from '@/assets/images/ImagesContact';
 import { SecondLayout } from '@/components/Layouts';
-import { PhotoContact, PhotoContact4 } from '@/assets/images/ImagesContact';
-import { OnGoing } from '@/utils/components/OnGoing';
 import supabase from '@/utils/Database/supabase';
 
 export const MyGalery = () => {

@@ -1,22 +1,11 @@
-import { PhotoContact, PhotoContact2, PhotoContact3, PhotoContact4 } from '@/assets/images/ImagesContact';
+import { Life1, Life2, Life3, Life4 } from '@/assets/images/ImagesContact';
 
-export const stackImagesData = [
-  {
-    id: 1,
-    img: PhotoContact,
-  },
-  {
-    id: 2,
-    img: PhotoContact2,
-  },
-  {
-    id: 3,
-    img: PhotoContact3,
-  },
-  {
-    id: 4,
-    img: PhotoContact4,
-  },
+export const photos = [
+  { src: Life1, alt: 'Alfitra at The Tech Odyssey, a GoTo Impact Foundation event' },
+  { src: Life2, alt: 'Alfitra at the Siemens office' },
+  { src: Life3, alt: 'Alfitra outside a stadium in Jakarta' },
+  { src: Life4, alt: 'Alfitra playing as a goalkeeper' },
 ];
 
-export const cvLink = 'https://drive.google.com/file/d/1dOBCCxTBY3w015FhcySWsHxhwooZ12bb/view?usp=sharing';
+export const cvLink =
+  'https://drive.google.com/file/d/1dOBCCxTBY3w015FhcySWsHxhwooZ12bb/view?usp=sharing';

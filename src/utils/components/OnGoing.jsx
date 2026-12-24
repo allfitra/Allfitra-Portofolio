@@ -31,7 +31,7 @@ export const OnGoing = () => {
           className="text-2xl md:text-3xl font-black tracking-tight"
           style={{ color: 'var(--text-primary)' }}
         >
-          Something's <span style={{ color: 'var(--accent-primary)' }}>cooking</span>
+          Something’s <span style={{ color: 'var(--accent-primary)' }}>cooking</span>
         </h2>
         <p
           className="text-sm md:text-base max-w-xs"

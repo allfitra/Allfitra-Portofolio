@@ -1,15 +1,5 @@
-import React from 'react';
-
-export const Footer = () => {
-  return (
-    <>
-      <footer className="hidden lg:block">
-        <div className="flex h-full w-full items-end justify-center font-mono">
-          <h1 className="flex text-base font-semibold md:text-lg" style={{ color: 'var(--text-tertiary)' }}>
-            &copy; {new Date().getFullYear()} | @allfitra_
-          </h1>
-        </div>
-      </footer>
-    </>
-  );
-};
+export const Footer = () => (
+  <footer className="border-t border-[var(--glass-border)] py-8 text-sm text-[var(--text-tertiary)]">
+    <p className="shell">© {new Date().getFullYear()} Alfitra Fadjri</p>
+  </footer>
+);

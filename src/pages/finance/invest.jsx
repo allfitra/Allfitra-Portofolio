@@ -1,17 +1,15 @@
-import { SecondLayout } from '@/components/Layouts';
+import { useMemo,useState } from 'react';
 import { 
-  TrendingUp, 
-  Wallet, 
-  PlusCircle, 
-  History, 
-  Coins, 
   BarChart3, 
-  ArrowUpRight,
+  Coins, 
+  History, 
+  PieChart,
+  PlusCircle, 
   Save,
-  Trash2,
-  PieChart
-} from 'lucide-react';
-import React, { useState, useMemo } from 'react';
+  TrendingUp, 
+  Wallet} from 'lucide-react';
+
+import { SecondLayout } from '@/components/Layouts';
 
 // Utility for currency formatting
 const formatCurrency = (amount) => {

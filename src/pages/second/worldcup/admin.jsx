@@ -1,13 +1,18 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback,useEffect, useState } from 'react';
+import { doc, getDoc,setDoc } from 'firebase/firestore';
+import { AnimatePresence,motion } from 'framer-motion';
 import {
-  Trophy, Save, CheckCircle2, RotateCcw, Loader2, AlertTriangle,
-  Shield, ChevronDown, ChevronUp, Swords, Star, Lock
-} from 'lucide-react';
-import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.png';
-import FlagIcon from './FlagIcon';
+AlertTriangle,
+CheckCircle2, ChevronDown, ChevronUp, Loader2, Lock,
+RotateCcw, Save,   Shield, Star, Swords,   Trophy} from 'lucide-react';
+
+import { FirebaseGate } from '@/components/Auth/FirebaseGate';
+
+import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.webp';
 import { db } from '../../../database/firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+
+import FlagIcon from './FlagIcon';
+import { cleanParticipantData } from './privacyCleanup';
 
 // ── Shared group + bracket data ───────────────────────────────────────────────
 const WORLD_CUP_GROUPS = [
@@ -38,8 +43,6 @@ const THIRD_PLACE_SLOTS = [
   { key: '3EFGIJ', groups: ['E', 'F', 'G', 'I', 'J'] },
   { key: '3DEIJL', groups: ['D', 'E', 'I', 'J', 'L'] },
 ];
-
-const ADMIN_PASS = 'allpit00';
 
 // ── API Match Mappings ────────────────────────────────────────────────────────
 const MAP_API_MATCH_NUM_TO_R32_ID = {
@@ -182,12 +185,7 @@ const MatchResult = ({ label, t1, t2, winner, onSelect }) => (
 );
 
 // ── Main Admin Page ───────────────────────────────────────────────────────────
-export const WorldCupAdminPage = () => {
-  // Auth
-  const [authed, setAuthed] = useState(false);
-  const [passInput, setPassInput] = useState('');
-  const [passError, setPassError] = useState(false);
-
+const AdminPanel = () => {
   // Data
   const [groupAdvancers, setGroupAdvancers] = useState({});
   const [r32Winners, setR32Winners] = useState({});
@@ -283,7 +281,6 @@ export const WorldCupAdminPage = () => {
           if (h2hMatch) {
             const [s1, s2] = h2hMatch.score.ft;
             const t1 = mapApiToLocalTeam(h2hMatch.team1);
-            const t2 = mapApiToLocalTeam(h2hMatch.team2);
 
             let aScore = 0;
             let bScore = 0;
@@ -435,8 +432,8 @@ export const WorldCupAdminPage = () => {
   }, [syncWithAPI]);
 
   useEffect(() => {
-    if (authed) loadFromFirestore();
-  }, [authed, loadFromFirestore]);
+    loadFromFirestore();
+  }, [loadFromFirestore]);
 
   // ── Save to Firestore ──────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -471,6 +468,24 @@ export const WorldCupAdminPage = () => {
       console.error(e);
       setStatus('error');
       setErrMsg(e.message || 'Gagal menyimpan.');
+    }
+  };
+
+  const handleCleanup = async () => {
+    const ok = window.confirm(
+      'Hapus semua password peserta dan pindahkan kontak mereka ke koleksi privat? Password tidak bisa dikembalikan.'
+    );
+    if (!ok) return;
+    setStatus('saving');
+    setErrMsg('');
+    try {
+      const total = await cleanParticipantData();
+      setStatus('saved');
+      window.alert(`${total} dokumen peserta dibersihkan.`);
+    } catch (e) {
+      console.error(e);
+      setStatus('error');
+      setErrMsg(e.message || 'Gagal membersihkan data.');
     }
   };
 
@@ -550,57 +565,6 @@ export const WorldCupAdminPage = () => {
 
   const finalMatch = { id: 'F_1', t1: sfWinners['SF_L'], t2: sfWinners['SF_R'] };
 
-  // ── Login Gate ─────────────────────────────────────────────────────────────
-  if (!authed) {
-    return (
-      <div className="min-h-screen bg-[#07070a] flex items-center justify-center p-6">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-sm bg-zinc-950 border border-zinc-800 rounded-2xl p-8 shadow-2xl"
-        >
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4">
-              <Lock className="w-7 h-7" />
-            </div>
-            <h1 className="text-xl font-black text-white tracking-tight">Admin Panel</h1>
-            <p className="text-xs text-zinc-500 mt-1">World Cup 2026 — Hasil Resmi</p>
-          </div>
-
-          <div className="space-y-4">
-            <input
-              type="password"
-              value={passInput}
-              onChange={(e) => { setPassInput(e.target.value); setPassError(false); }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (passInput === ADMIN_PASS) setAuthed(true);
-                  else setPassError(true);
-                }
-              }}
-              placeholder="Password admin..."
-              className={`w-full bg-zinc-900 border rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none transition-colors ${passError ? 'border-rose-500' : 'border-zinc-800 focus:border-amber-500'}`}
-            />
-            {passError && (
-              <p className="text-xs text-rose-400 flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5" /> Password salah
-              </p>
-            )}
-            <button
-              onClick={() => {
-                if (passInput === ADMIN_PASS) setAuthed(true);
-                else setPassError(true);
-              }}
-              className="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-3 rounded-xl text-sm transition-all"
-            >
-              Masuk
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
-
   // ── Main Admin UI ──────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-[#07070a] text-zinc-100 pb-24 pt-8 px-4 sm:px-6">
@@ -650,6 +614,14 @@ export const WorldCupAdminPage = () => {
                 </motion.span>
               )}
             </AnimatePresence>
+
+            <button
+              onClick={handleCleanup}
+              disabled={status === 'loading' || status === 'saving'}
+              className="bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Shield className="w-3.5 h-3.5" /> Bersihkan Data Peserta
+            </button>
 
             <button
               onClick={() => syncWithAPI(false)}
@@ -1039,4 +1011,11 @@ export const WorldCupAdminPage = () => {
   );
 };
 
-export default WorldCupAdminPage;
+
+export const WorldCupAdminPage = () => (
+  <div className="min-h-screen bg-[var(--bg-primary)]">
+    <FirebaseGate title="Admin World Cup">
+      <AdminPanel />
+    </FirebaseGate>
+  </div>
+);

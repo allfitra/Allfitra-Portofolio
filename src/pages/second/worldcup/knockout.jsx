@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useCallback,useEffect, useMemo, useState } from 'react';
 import {
-    Trophy, CheckCircle2, RotateCcw, Save, Send, Loader2, X, AlertTriangle,
-    Lock, Flame, Swords, ChevronRight, ChevronLeft, Search, Zap, ShieldAlert, Star,
-} from 'lucide-react';
+collection, doc, getDoc,
+getDocs, onSnapshot } from 'firebase/firestore';
+import { AnimatePresence,motion } from 'framer-motion';
+import {
+CheckCircle2, ChevronLeft, ChevronRight, Flame, Loader2,     Lock, RotateCcw, Search, ShieldAlert, Star,
+Swords,     Trophy, Zap } from 'lucide-react';
+
+import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.webp';
+import pialaImg from '../../../assets/images/ImagesWorldCup/piala.webp';
 import { db } from '../../../database/firebase';
-import {
-    collection, addDoc, getDocs, doc, onSnapshot, setDoc, query, where, getDoc,
-} from 'firebase/firestore';
+
 import FlagIcon from './FlagIcon';
-import pialaImg from '../../../assets/images/ImagesWorldCup/piala.png';
-import logoWorldCupImg from '../../../assets/images/ImagesWorldCup/logo-world-cup.png';
 import Footer from './Footer';
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -23,6 +24,8 @@ import Footer from './Footer';
    Mono font:    JetBrains Mono (scorelines / digits)
    ──────────────────────────────────────────────────────────────────────── */
 
+// Turnamen sudah selesai: halaman ini arsip, prediksi tidak bisa dikirim atau diubah lagi.
+const SUBMISSIONS_LOCKED = true;
 const COLLECTION_NAME = 'worldCupv2';
 const RESULT_DOC_PATH = ['worldcupv2Result', 'official'];
 const SESSION_STORAGE_KEY = 'worldcup_knockout_session';
@@ -180,7 +183,7 @@ const parseMatchDateTimeToWIB = (dateStr, timeStr) => {
             return { date: dateStr, time: timeStr };
         }
 
-        const [_, hh, mm, offset] = match;
+        const [, hh, mm, offset] = match;
         let utcHourDiff = 0;
         if (offset) {
             utcHourDiff = parseInt(offset, 10);
@@ -326,35 +329,20 @@ const calcKnockoutScore = (userWinners, userScores, official) => {
 const KnockoutPredictorPage = () => {
     const [winners, setWinners] = useState({});
     const [scores, setScores] = useState({});
-    const [saveFlash, setSaveFlash] = useState(false);
 
     const [activeRound, setActiveRound] = useState('R32');
 
     // ── Auth / session state ────────────────────────────────────────────────
-    // modalMode: null | 'submit' | 'login'
-    const [modalMode, setModalMode] = useState(null);
-    const [inputName, setInputName] = useState('');
-    const [inputContact, setInputContact] = useState('');
-    const [inputPassword, setInputPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-    const [saveStatus, setSaveStatus] = useState(null); // 'success' | 'error' | null
-    const [errorMsg, setErrorMsg] = useState('');
-    const [toastMsg, setToastMsg] = useState(null);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(null), 4000);
-    };
-
     // logged-in user session (stored in localStorage to persist on refresh)
     const [session, setSession] = useState(() => {
         try {
             const raw = localStorage.getItem(SESSION_STORAGE_KEY);
             if (raw) return JSON.parse(raw);
-        } catch (_) { }
+        } catch {
+            // Sesi tersimpan rusak: anggap belum ada sesi.
+        }
         return null;
     });
-    const [submittedScore, setSubmittedScore] = useState(null);
 
     const [officialResult, setOfficialResult] = useState(null);
     const [leaderboard, setLeaderboard] = useState([]);
@@ -364,8 +352,7 @@ const KnockoutPredictorPage = () => {
     const [leaderboardLastUpdated, setLeaderboardLastUpdated] = useState(null);
     const [selectedViewerUser, setSelectedViewerUser] = useState(null);
 
-    const locked = !!officialResult?.submissionsLocked;
-    const hasSubmitted = !!session;
+    const locked = SUBMISSIONS_LOCKED;
 
     // ── Bracket derivation ──────────────────────────────────────────────────
     const { rounds: bracket } = useMemo(() => buildBracket(winners), [winners]);
@@ -376,7 +363,6 @@ const KnockoutPredictorPage = () => {
     }, [selectedViewerUser]);
     const champion = winners['FINAL_1'] || null;
     const completedCount = Object.keys(winners).length;
-    const isComplete = completedCount === TOTAL_MATCHES;
     const progressPct = Math.round((completedCount / TOTAL_MATCHES) * 100);
 
     const isRoundUnlocked = useCallback((round) => {
@@ -399,8 +385,6 @@ const KnockoutPredictorPage = () => {
                     const data = docSnap.data();
                     setWinners(data.winners || {});
                     setScores(data.scores || {});
-                    const currentScore = calcKnockoutScore(data.winners || {}, data.scores || {}, officialResult);
-                    setSubmittedScore(currentScore);
                 }
             } catch (err) {
                 console.error("Gagal memuat prediksi user dari sesi:", err);
@@ -412,7 +396,7 @@ const KnockoutPredictorPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [session?.docId, officialResult]);
+    }, [session?.docId]);
 
     // ── Leaderboard / official result listener ─────────────────────────────
     const fetchLeaderboard = useCallback(async (official) => {
@@ -495,23 +479,6 @@ const KnockoutPredictorPage = () => {
     // ── Interaction handlers ────────────────────────────────────────────────
     const isInteractive = !locked;
 
-    const openModal = (mode) => {
-        setModalMode(mode);
-        setSaveStatus(null);
-        setErrorMsg('');
-        setInputName('');
-        setInputPassword('');
-        setInputContact('');
-        setShowPassword(false);
-    };
-
-    const closeModal = () => {
-        if (isSaving) return;
-        setModalMode(null);
-        setSaveStatus(null);
-        setErrorMsg('');
-    };
-
     const handleSelectWinner = (matchId, team) => {
         if (!isInteractive) return;
 
@@ -581,154 +548,11 @@ const KnockoutPredictorPage = () => {
         setActiveRound('R32');
     };
 
-    const flashSave = () => { setSaveFlash(true); setTimeout(() => setSaveFlash(false), 1800); };
-
-    const buildPredictionJSON = () => ({
-        savedAt: new Date().toISOString(),
-        winners,
-        scores,
-        champion,
-    });
-
-    // ── Submit prediction ───────────────────────────────────────────────────
-    const submitPrediction = async () => {
-        const allR32Predicted = R32_MATCHES.every((m) => !!winners[m.id]);
-        if (!allR32Predicted) {
-            setErrorMsg('Harap isi seluruh 16 prediksi Babak 32 Besar terlebih dahulu!');
-            return;
-        }
-        if (!inputName.trim()) { setErrorMsg('Nama tidak boleh kosong'); return; }
-        if (!inputPassword.trim() || inputPassword.trim().length < 4) { setErrorMsg('Password minimal 4 karakter'); return; }
-        setIsSaving(true);
-        setErrorMsg('');
-        try {
-            // Check if username already exists
-            const q = query(collection(db, COLLECTION_NAME), where('username', '==', inputName.trim()));
-            const snap = await getDocs(q);
-
-            if (!snap.empty) {
-                setErrorMsg('Username sudah digunakan peserta lain. Gunakan nama lain atau Login untuk update prediksimu.');
-                setIsSaving(false);
-                return;
-            }
-
-            const predictionData = {
-                ...buildPredictionJSON(),
-                username: inputName.trim(),
-                contact: inputContact.trim() || '',
-                password: inputPassword.trim(),
-            };
-
-            const docRef = await addDoc(collection(db, COLLECTION_NAME), predictionData);
-            const newSession = { docId: docRef.id, username: inputName.trim(), contact: inputContact.trim() };
-            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(newSession));
-            setSession(newSession);
-            setSaveStatus('success');
-            const currentScore = calcKnockoutScore(winners, scores, officialResult);
-            setSubmittedScore(currentScore);
-            flashSave();
-            if (officialResult?.leaderboardOpened) fetchLeaderboard(officialResult);
-
-            setTimeout(() => {
-                setModalMode(null);
-                setSaveStatus(null);
-            }, 3500);
-        } catch (err) {
-            console.error('Gagal menyimpan ke Firestore:', err);
-            setSaveStatus('error');
-            setErrorMsg(err.message || 'Gagal menyimpan prediksi. Coba lagi.');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    // ── Login (load existing prediction) ───────────────────────────────────
-    const loginAndLoad = async () => {
-        if (!inputName.trim()) { setErrorMsg('Nama tidak boleh kosong'); return; }
-        if (!inputPassword.trim()) { setErrorMsg('Password tidak boleh kosong'); return; }
-
-        setIsSaving(true);
-        setErrorMsg('');
-        try {
-            const q = query(collection(db, COLLECTION_NAME), where('username', '==', inputName.trim()));
-            const snap = await getDocs(q);
-
-            if (snap.empty) {
-                setErrorMsg('Username tidak ditemukan. Silakan Submit untuk daftar baru.');
-                setIsSaving(false);
-                return;
-            }
-
-            const matchedDoc = snap.docs.find((d) => d.data().password === inputPassword.trim());
-            if (!matchedDoc) {
-                setErrorMsg('Password salah.');
-                setIsSaving(false);
-                return;
-            }
-
-            const data = matchedDoc.data();
-            setWinners(data.winners || {});
-            setScores(data.scores || {});
-            const newSession = { docId: matchedDoc.id, username: data.username, contact: data.contact || '' };
-            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(newSession));
-            setSession(newSession);
-            const currentScore = calcKnockoutScore(data.winners || {}, data.scores || {}, officialResult);
-            setSubmittedScore(currentScore);
-            setSaveStatus('success');
-            flashSave();
-
-            setTimeout(() => {
-                setModalMode(null);
-                setSaveStatus(null);
-            }, 2500);
-        } catch (err) {
-            console.error('Gagal login:', err);
-            setErrorMsg(err.message || 'Gagal masuk. Coba lagi.');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    // ── Update prediction (already logged in) ──────────────────────────────
-    const updatePrediction = async () => {
-        if (!session) return;
-        setIsSaving(true);
-        setErrorMsg('');
-        try {
-            const predictionData = {
-                ...buildPredictionJSON(),
-                username: session.username,
-                contact: session.contact || '',
-                password: inputPassword.trim() || undefined,
-            };
-            // keep old password if not re-entered
-            if (!inputPassword.trim()) delete predictionData.password;
-
-            await setDoc(doc(db, COLLECTION_NAME, session.docId), predictionData, { merge: true });
-            const currentScore = calcKnockoutScore(winners, scores, officialResult);
-            setSubmittedScore(currentScore);
-            setSaveStatus('success');
-            flashSave();
-            if (officialResult?.leaderboardOpened) fetchLeaderboard(officialResult);
-
-            setTimeout(() => {
-                setModalMode(null);
-                setSaveStatus(null);
-            }, 2500);
-        } catch (err) {
-            console.error('Gagal update prediksi:', err);
-            setErrorMsg(err.message || 'Gagal update. Coba lagi.');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
     const logout = () => {
         localStorage.removeItem(SESSION_STORAGE_KEY);
         setSession(null);
         setWinners({});
         setScores({});
-        setSubmittedScore(null);
         setActiveRound('R32');
     };
 
@@ -740,22 +564,6 @@ const KnockoutPredictorPage = () => {
         useEffect(() => {
             setLocalScore(score ?? '');
         }, [score]);
-
-        const decrement = (e) => {
-            e.stopPropagation();
-            if (!isInteractive || disabled || !team) return;
-            const current = score ? parseInt(score, 10) : 0;
-            if (current > 0) {
-                onScoreChange(String(current - 1));
-            }
-        };
-
-        const increment = (e) => {
-            e.stopPropagation();
-            if (!isInteractive || disabled || !team) return;
-            const current = score ? parseInt(score, 10) : 0;
-            onScoreChange(String(current + 1));
-        };
 
         return (
             <div
@@ -909,7 +717,7 @@ const KnockoutPredictorPage = () => {
         );
     };
 
-    const MatchCard = ({ match, round, meta }) => {
+    const MatchCard = ({ match, meta }) => {
         const w = winners[match.id];
         const sc = scores[match.id] || {};
         const isReady = match.t1 && match.t2;
@@ -995,8 +803,8 @@ const KnockoutPredictorPage = () => {
                     {Array.from({ length: 2 }).map((_, i) => (
                         <span key={i} className="text-[10px] font-black tracking-[0.2em] text-[#FF2D4B] uppercase whitespace-nowrap flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#FF2D4B]" style={{ animation: 'pulseDot 1.4s ease-in-out infinite' }} />
-                            {locked ? 'BRACKET DIKUNCI — PENILAIAN SEDANG BERLANGSUNG' : 'SUDDEN DEATH · SEKALI KALAH, LANGSUNG PULANG · KUNCI PREDIKSI BABAK 32 BESAR SEBELUM 28 JUNI 2026'}
-                            <span className="opacity-40">// // //</span>
+                            {locked ? 'TURNAMEN SELESAI · BRACKET DITUTUP' : 'SUDDEN DEATH · SEKALI KALAH, LANGSUNG PULANG · KUNCI PREDIKSI BABAK 32 BESAR SEBELUM 28 JUNI 2026'}
+                            <span className="opacity-40">{'// // //'}</span>
                         </span>
                     ))}
                 </div>
@@ -1022,14 +830,6 @@ const KnockoutPredictorPage = () => {
 
                         <div className="flex flex-col items-center sm:items-end gap-2.5 w-full sm:w-auto">
                             <div className="flex items-center gap-2.5">
-                                <AnimatePresence>
-                                    {saveFlash && (
-                                        <motion.span initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                                            className="bg-[#FFC845]/15 border border-[#FFC845]/30 text-[#FFC845] px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
-                                            <CheckCircle2 className="w-3.5 h-3.5" /> Tersimpan!
-                                        </motion.span>
-                                    )}
-                                </AnimatePresence>
                                 {!locked && (
                                     <button
                                         onClick={resetPrediction}
@@ -1044,14 +844,6 @@ const KnockoutPredictorPage = () => {
                                         <span className="bg-[#FFC845]/10 border border-[#FFC845]/30 text-[#FFC845] px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
                                             <CheckCircle2 className="w-3.5 h-3.5" /> {session.username}
                                         </span>
-                                        {!locked && (
-                                            <button
-                                                onClick={() => openModal('submit')}
-                                                className="bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 px-3.5 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5"
-                                            >
-                                                <Save className="w-3.5 h-3.5" /> Update
-                                            </button>
-                                        )}
                                         {locked && (
                                             <span className="bg-[#FF2D4B]/10 border border-[#FF2D4B]/30 text-[#FF2D4B] px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
                                                 <Lock className="w-3 h-3" /> Dikunci
@@ -1070,27 +862,6 @@ const KnockoutPredictorPage = () => {
                                             <span className="bg-[#FF2D4B]/10 border border-[#FF2D4B]/30 text-[#FF2D4B] px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
                                                 <Lock className="w-3.5 h-3.5" /> Ditutup
                                             </span>
-                                        )}
-                                        <button
-                                            onClick={() => openModal('login')}
-                                            className="border border-white/10 px-3.5 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-zinc-300"
-                                        >
-                                            <Lock className="w-3.5 h-3.5" /> Login
-                                        </button>
-                                        {!locked && (
-                                            <button
-                                                onClick={() => {
-                                                    const allR32Predicted = R32_MATCHES.every((m) => !!winners[m.id]);
-                                                    if (!allR32Predicted) {
-                                                        showToast('Harap isi seluruh 16 pertandingan di Babak 32 Besar sebelum mengirim prediksi!');
-                                                        return;
-                                                    }
-                                                    openModal('submit');
-                                                }}
-                                                className="bg-gradient-to-r from-[#FF2D4B] to-[#FF5470] text-white shadow-[0_0_20px_rgba(255,45,75,0.3)] hover:brightness-110 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5"
-                                            >
-                                                <Send className="w-3.5 h-3.5" /> Submit Prediksi
-                                            </button>
                                         )}
                                     </div>
                                 )}
@@ -1225,12 +996,6 @@ const KnockoutPredictorPage = () => {
                                             <span className="text-[10px] font-black text-[#FFC845] tracking-widest flex items-center gap-1.5 uppercase">
                                                 <Trophy className="w-3.5 h-3.5" /> BAGAN HASIL PERTANDINGAN RESMI
                                             </span>
-                                            <button
-                                                onClick={() => openModal('login')}
-                                                className="bg-[#FF2D4B]/10 hover:bg-[#FF2D4B]/20 border border-[#FF2D4B]/25 text-white px-3 py-1 rounded-lg text-[9px] font-bold transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(255,45,75,0.15)]"
-                                            >
-                                                <Lock className="w-2.5 h-2.5 text-[#FF2D4B]" /> Login Untuk Lihat Prediksimu
-                                            </button>
                                         </div>
 
                                         <div className="flex items-center justify-between w-full gap-1 select-none overflow-x-auto knockout-scroll min-h-[360px]">
@@ -1478,7 +1243,7 @@ const KnockoutPredictorPage = () => {
                                             {sortedLeaderboard
                                                 .filter((u) => u.name.toLowerCase().includes(searchQuery.toLowerCase()))
                                                 .map((u, idx) => {
-                                                    const isMe = u.name === inputName;
+                                                    const isMe = u.name === session?.username;
                                                     return (
                                                         <div
                                                             key={u.id}
@@ -1574,205 +1339,6 @@ const KnockoutPredictorPage = () => {
                     </div>
                 </div>
 
-                {/* ── MODAL (Submit / Login / Update) ── */}
-                <AnimatePresence>
-                    {modalMode && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                            <motion.div
-                                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                                onClick={closeModal}
-                                className="absolute inset-0 bg-black/85 backdrop-blur-sm"
-                            />
-                            <motion.div
-                                initial={{ scale: 0.95, y: 15, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, y: 15, opacity: 0 }}
-                                className="relative w-full max-w-md bg-[#0A0E14] border border-white/10 rounded-2xl p-6 shadow-2xl overflow-hidden z-10"
-                            >
-                                <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#FF2D4B]/10 rounded-full blur-2xl pointer-events-none" />
-                                <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-[#FFC845]/10 rounded-full blur-2xl pointer-events-none" />
-
-                                {!isSaving && (
-                                    <button onClick={closeModal} className="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors">
-                                        <X className="w-5 h-5" />
-                                    </button>
-                                )}
-
-                                {saveStatus === 'success' ? (
-                                    <div className="flex flex-col items-center text-center py-6">
-                                        <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                                            className="w-16 h-16 rounded-full bg-[#FFC845]/10 border border-[#FFC845]/30 flex items-center justify-center text-[#FFC845] mb-4">
-                                            <CheckCircle2 className="w-8 h-8" />
-                                        </motion.div>
-                                        <h3 style={{ fontFamily: "'Anton', sans-serif" }} className="text-lg text-white mb-2 tracking-wide">
-                                            {modalMode === 'login' ? 'BERHASIL MASUK!' : 'PREDIKSI TERKIRIM!'}
-                                        </h3>
-                                        <p className="text-xs text-zinc-400 max-w-xs mb-4">
-                                            {modalMode === 'login'
-                                                ? <>Selamat datang kembali, <strong>{session?.username || inputName}</strong>! Prediksimu berhasil dimuat.</>
-                                                : <>Terima kasih <strong>{session?.username || inputName}</strong>! Semoga juara pilihanmu benar.</>}
-                                        </p>
-                                        {officialResult && submittedScore && (
-                                            <div className="w-full bg-black/30 border border-[#FFC845]/20 rounded-2xl p-4 text-center">
-                                                <p className="text-[10px] text-zinc-500 uppercase tracking-widest mb-1">Poin Kamu Saat Ini</p>
-                                                <p style={{ fontFamily: "'Anton', sans-serif" }} className="text-4xl text-[#FFC845]">{submittedScore.points}</p>
-                                                <p className="text-[10px] text-zinc-500 mt-1">{submittedScore.correctWinners} tebakan tepat</p>
-                                            </div>
-                                        )}
-                                        {!officialResult && (
-                                            <div className="w-full bg-black/20 border border-white/5 rounded-xl p-3 text-[11px] text-zinc-500">
-                                                Poin akan dihitung ketika pertandingan resmi dimulai.
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <div>
-                                        <div className="flex items-center gap-3 mb-4">
-                                            <div className="w-10 h-10 rounded-xl bg-[#FF2D4B]/10 border border-[#FF2D4B]/25 flex items-center justify-center text-[#FF2D4B]">
-                                                {modalMode === 'login' ? <Lock className="w-5 h-5" /> : <Trophy className="w-5 h-5" />}
-                                            </div>
-                                            <div>
-                                                <h3 style={{ fontFamily: "'Anton', sans-serif" }} className="text-base text-white tracking-wide">
-                                                    {modalMode === 'login' ? 'MASUK AKUN' : session ? 'UPDATE PREDIKSI' : 'KIRIM PREDIKSI'}
-                                                </h3>
-                                                <p className="text-[11px] text-zinc-500">
-                                                    {modalMode === 'login' ? 'Muat prediksi yang sudah tersimpan' : session ? `Diperbarui sebagai ${session.username}` : 'Bracket knockout lengkap kamu'}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {errorMsg && (
-                                            <div className="mb-4 flex items-start gap-2 bg-[#FF2D4B]/10 border border-[#FF2D4B]/25 text-[#FF8093] px-3.5 py-2.5 rounded-xl text-xs font-semibold">
-                                                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                                                <span>{errorMsg}</span>
-                                            </div>
-                                        )}
-
-                                        <div className="space-y-4">
-                                            {/* Username — hidden when updating via session */}
-                                            {!session && (
-                                                <div>
-                                                    <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2 pl-1">Nama / Username</label>
-                                                    <input
-                                                        type="text"
-                                                        value={inputName}
-                                                        onChange={(e) => { setInputName(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                                                        placeholder="Masukkan nama Anda..."
-                                                        maxLength={30}
-                                                        disabled={isSaving}
-                                                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF2D4B]/50 transition-colors disabled:opacity-50"
-                                                    />
-                                                </div>
-                                            )}
-
-
-                                            {/* Password */}
-                                            <div>
-                                                <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1 pl-1">
-                                                    Password <span className="text-[#FF2D4B]">{session ? '(opsional — kosongkan jika tidak ingin ubah)' : '*'}</span>
-                                                </label>
-                                                <p className="text-[9px] text-zinc-500 font-medium pl-1 mb-2 leading-relaxed">
-                                                    * Jangan gunakan password yang biasa Anda gunakan di akun penting lain. Password disimpan tanpa di-hash.
-                                                </p>
-                                                <div className="relative">
-                                                    <input
-                                                        type={showPassword ? 'text' : 'password'}
-                                                        value={inputPassword}
-                                                        onChange={(e) => { setInputPassword(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                                                        placeholder={session ? 'Kosongkan jika tidak ingin ganti password' : 'Min. 4 karakter'}
-                                                        maxLength={30}
-                                                        disabled={isSaving}
-                                                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 pr-24 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF2D4B]/50 transition-colors disabled:opacity-50"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowPassword((v) => !v)}
-                                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors text-[10px] font-bold"
-                                                    >
-                                                        {showPassword ? 'SEMBUNYIKAN' : 'TAMPILKAN'}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-
-                                            {/* Contact — only on first submit */}
-                                            {!session && modalMode === 'submit' && (
-                                                <div>
-                                                    <div className="flex items-center justify-between mb-2 pl-1">
-                                                        <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider">Kontak (No. WA / Sosmed)</label>
-                                                        <span className="text-[9px] text-zinc-500 font-bold uppercase italic">Opsional</span>
-                                                    </div>
-                                                    <input
-                                                        type="text"
-                                                        value={inputContact}
-                                                        onChange={(e) => setInputContact(e.target.value)}
-                                                        placeholder="Contoh: @username / 081234..."
-                                                        maxLength={50}
-                                                        disabled={isSaving}
-                                                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF2D4B]/50 transition-colors disabled:opacity-50"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {/* Prediksi Juara preview — only on submit */}
-                                            {modalMode === 'submit' && (
-                                                <div className="bg-black/20 border border-white/5 rounded-xl p-3 text-[11px] text-zinc-400 flex justify-between">
-                                                    <span>Prediksi Juara:</span>
-                                                    <span className="text-white font-extrabold">{champion || '—'}</span>
-                                                </div>
-                                            )}
-
-                                            <div className="flex gap-3 pt-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={closeModal}
-                                                    disabled={isSaving}
-                                                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 font-bold py-3 rounded-xl text-xs transition-colors disabled:opacity-50"
-                                                >
-                                                    Batal
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={session ? updatePrediction : modalMode === 'login' ? loginAndLoad : submitPrediction}
-                                                    disabled={isSaving || (!session && !inputName.trim()) || (!session && !inputPassword.trim()) || (modalMode === 'login' && !inputPassword.trim())}
-                                                    className="flex-1 bg-gradient-to-r from-[#FF2D4B] to-[#FF5470] hover:brightness-110 disabled:from-zinc-700 disabled:to-zinc-700 disabled:text-zinc-500 text-white font-bold py-3 rounded-xl text-xs transition-all flex items-center justify-center gap-2"
-                                                >
-                                                    {isSaving
-                                                        ? (<><Loader2 className="w-4 h-4 animate-spin" /> Memproses...</>)
-                                                        : session
-                                                            ? (<><Save className="w-3.5 h-3.5" /> Update Prediksi</>)
-                                                            : modalMode === 'login'
-                                                                ? (<><Lock className="w-3.5 h-3.5" /> Masuk</>)
-                                                                : (<><Send className="w-3.5 h-3.5" /> Kirim Prediksi</>)}
-                                                </button>
-                                            </div>
-
-                                            {/* Switch mode link */}
-                                            {!session && (
-                                                <p className="text-center text-[10px] text-zinc-600">
-                                                    {modalMode === 'login'
-                                                        ? <><span>Belum pernah submit?</span> <button onClick={() => { setModalMode('submit'); setErrorMsg(''); }} className="text-[#FF2D4B] font-bold hover:underline">Buat prediksi baru</button></>
-                                                        : <><span>Sudah pernah submit?</span> <button onClick={() => { setModalMode('login'); setErrorMsg(''); }} className="text-[#FF2D4B] font-bold hover:underline">Login untuk update</button></>}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>
-                <AnimatePresence>
-                    {toastMsg && (
-                        <motion.div
-                            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-                            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-rose-950/95 border border-rose-500/40 backdrop-blur-md px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-rose-200 text-xs font-semibold max-w-sm w-[90%]"
-                        >
-                            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                            <span>{toastMsg}</span>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
             </div>
             <Footer />
         </div>
