@@ -1,0 +1,23 @@
+// Hanya referensi untuk pengirim yang bingung mau menulis apa.
+export const SUGGESTED_QUESTIONS = [
+  'Kesan pertama kamu pas kenal aku gimana sih? Jujur aja ya!',
+  'Ada hal manis atau kebaikan yang pernah aku lakuin tapi belum sempat kamu ucapin makasih gak?',
+  'Kalau boleh jujur, menurut kamu aku tipe orang yang kayak gimana sih pas lagi ngobrol?',
+  'Ada saran atau masukan gak biar aku bisa jadi teman yang lebih baik lagi buat kamu?',
+  'Kira-kira apa satu sifat aku yang paling kamu suka, dan mana yang paling bikin sebel?',
+  'Ada cerita seru atau curhatan kecil yang pengen kamu bagi hari ini? Aku siap dengerin.',
+  'Hal yang paling random tapi pernah kita lakuin bareng yang bikin kamu ngakak itu apa?',
+  'Pernah gak kamu ngelakuin sesuatu karena gabut? Cerita dong!',
+  'Kalau kita bisa tukeran hidup selama sehari, hal pertama yang mau kamu lakuin apa?',
+  'Apa satu kebiasaan kecilku yang menurut kamu paling nyebelin sekaligus lucu?',
+  'Kalau aku jadi karakter anime, kira-kira aku cocok jadi apa dan kenapa?',
+  'Ada hal yang pengen banget kamu lakuin tapi belum kesampaian? Mungkin aku bisa bantu dengan idenya!',
+  'Kalo aku punya kekuatan super, menurut kamu aku bakal paling berguna buat ngapain?',
+  'Pernah gak kamu ngerasa bete tapi tiba-tiba jadi seneng gara-gara hal kecil? Ceritain dong!',
+  'Apa pendapat kamu tentang aku dari sudut pandang yang beda, bukan cuma dari interaksi kita sekarang?',
+  'Kalau kamu bisa ngasih aku tantangan selama sehari, apa tantangan paling random yang bakal kamu kasih?',
+  'Ada hal yang pengen kamu tanyain tapi malu mau nanya langsung? Jangan ragu di sini ya!',
+  'Pernahkah kamu berpikir kalau sifatku ini mirip orang terkenal? Siapa hayo?',
+  'Menurutmu, apa satu hal yang harus aku perbaiki dari diriku?',
+  'Pernahkah kamu merasa kesepian terus tiba-tiba ada hal yang bikin kamu senyum? Ceritain dong!',
+];

@@ -1,63 +1,92 @@
+import { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+
 import { Portrait } from '@/assets/images/ImagesHome';
 import { cvLink } from '@/pages/main/contact/data/database';
-import { experiences } from '@/pages/main/experience/data/database';
 
+import { FluidBackdrop } from '../components/FluidBackdrop';
+import { KineticName } from '../components/KineticName';
 import { homeData } from '../data/database';
 
-const jobs = experiences.filter((item) => item.group === 'work');
+const [firstName, lastName] = homeData.name.toUpperCase().split(' ');
+const NAME_STYLE =
+  'font-heading font-black leading-[0.74] tracking-[-0.045em] text-[19vw] md:text-[min(15.5vw,30svh)]';
 
-export const Hero = () => (
-  <section className="shell grid items-end gap-12 pb-16 pt-28 md:grid-cols-[1.25fr_1fr] md:pb-24 md:pt-36">
-    <div className="fade-in-up">
-      <h1 className="text-6xl font-extrabold leading-[0.92] sm:text-7xl lg:text-8xl">
-        {homeData.name}
+export const Hero = () => {
+  const ref = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const travel = reduceMotion ? 0 : 1;
+  const firstX = useTransform(scrollYProgress, [0, 1], ['0%', `${-22 * travel}%`]);
+  const lastX = useTransform(scrollYProgress, [0, 1], ['0%', `${22 * travel}%`]);
+  const portraitY = useTransform(scrollYProgress, [0, 1], ['0%', `${14 * travel}%`]);
+
+  return (
+    <section
+      ref={ref}
+      className="relative flex h-[100svh] max-h-[1100px] min-h-[640px] flex-col md:min-h-[520px] overflow-hidden"
+    >
+      <FluidBackdrop />
+      <h1 className="sr-only">
+        {homeData.name}, {homeData.title}
       </h1>
-      <p className="mt-5 font-heading text-2xl font-semibold text-[var(--accent-primary)] md:text-3xl">
-        {homeData.title}
-      </p>
-      <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-[var(--text-secondary)]">
-        {homeData.description}
-      </p>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <a href="#work" className="premium-btn">
+      <motion.div style={{ x: firstX }} className="relative pt-28 md:pt-[14svh]">
+        <KineticName className={NAME_STYLE}>{firstName}</KineticName>
+      </motion.div>
+
+      <motion.img
+        src={Portrait}
+        width="822"
+        height="1300"
+        alt="Portrait of Alfitra Fadjri"
+        style={{ y: portraitY, x: '-50%' }}
+        className="absolute bottom-0 left-1/2 h-[58%] w-auto max-w-none md:h-[72%]"
+      />
+
+      <div className="shell relative mt-8 flex flex-1 items-start justify-between gap-6 md:mt-0 md:items-center">
+        <p className="max-w-[15rem] text-base font-medium leading-snug md:hidden">Full-stack web apps with React, Node.js and GraphQL.</p>
+        <p className="hidden max-w-[17rem] text-lg font-medium leading-snug md:block">
+          {homeData.description}
+        </p>
+        <div className="hidden flex-col items-end gap-3 md:flex">
+          <a href="#work" className="pill-btn bg-[var(--text-primary)] text-[var(--bg-primary)]">
+            See my work <ArrowDown size={18} aria-hidden="true" />
+          </a>
+          <a
+            href={cvLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pill-btn border border-[var(--text-primary)]"
+          >
+            Download CV
+          </a>
+        </div>
+      </div>
+
+      <motion.div style={{ x: lastX }} className="relative pb-6 md:pb-[5svh]">
+        <KineticName className={`${NAME_STYLE} text-[var(--name-front)]`} phase={2.4}>
+          {lastName}
+        </KineticName>
+      </motion.div>
+
+      <div className="shell relative flex gap-3 pb-8 md:hidden">
+        <a
+          href="#work"
+          className="pill-btn flex-1 !px-3 bg-[var(--text-primary)] text-[var(--bg-primary)]"
+        >
           See my work
         </a>
-        <a href={cvLink} target="_blank" rel="noopener noreferrer" className="quiet-btn">
+        <a
+          href={cvLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pill-btn flex-1 border border-[var(--text-primary)] bg-[var(--bg-primary)] !px-3"
+        >
           Download CV
         </a>
       </div>
-
-      <ul className="mt-12 max-w-[34rem] border-t border-[var(--glass-border)]">
-        {jobs.map((job, index) => (
-          <li
-            key={job.company_name}
-            className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-[var(--glass-border)] py-3"
-          >
-            <span className="font-semibold">
-              {index === 0 && (
-                <span
-                  aria-hidden="true"
-                  className="mr-2.5 inline-block h-2.5 w-2.5 rounded-full bg-[var(--marker)]"
-                />
-              )}
-              {job.company_name}
-            </span>
-            <span className="text-sm text-[var(--text-tertiary)]">{job.date}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-
-    <div className="relative mx-auto w-full max-w-sm md:max-w-none">
-      <div className="absolute inset-x-0 bottom-0 top-[16%] rounded-t-full bg-[var(--stage)]" />
-      <img
-        src={Portrait}
-        width="390"
-        height="479"
-        alt="Portrait of Alfitra Fadjri"
-        className="relative mx-auto block w-[86%]"
-      />
-    </div>
-  </section>
-);
+    </section>
+  );
+};

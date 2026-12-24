@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { HomePage } from '@/pages/main/home';
@@ -9,10 +9,6 @@ const page = (load, name) => lazy(() => load().then((module) => ({ default: modu
 
 const AnonymousPage = page(() => import('@/pages/main/anonymous-message'), 'AnonymousPage');
 const BasePage = page(() => import('@/pages/second/base'), 'BasePage');
-const CupPage = page(() => import('@/pages/second/worldcup'), 'CupPage');
-const KnockoutPage = page(() => import('@/pages/second/worldcup/knockout'), 'default');
-const CupResultPage = page(() => import('@/pages/second/worldcup/result'), 'CupResultPage');
-const CupAdminPage = page(() => import('@/pages/second/worldcup/admin'), 'WorldCupAdminPage');
 const MessagesListPage = page(() => import('@/pages/silent/messages-list'), 'MessagesListPage');
 const FinancialReport = page(() => import('@/pages/silent/financial-report'), 'FinancialReport');
 const InvestPage = page(() => import('@/pages/finance/invest'), 'InvestPage');
@@ -32,13 +28,9 @@ export const AppRoutes = () => (
         <Route path="/contact" element={<Navigate to="/#contact" replace />} />
 
         <Route path="/world/home" element={<BasePage />} />
-        <Route path="/world-cup" element={<CupPage />} />
-        <Route path="/world-cup-knockout" element={<KnockoutPage />} />
-        <Route path="/world-cup-table" element={<CupResultPage />} />
         <Route path="/finance/invest" element={<InvestPage />} />
 
         {/* Perlu login */}
-        <Route path="/world-cup-admin" element={<CupAdminPage />} />
         <Route path="/230701" element={<MessagesListPage />} />
         <Route path="/balanjo" element={<FinancialReport />} />
 
@@ -50,13 +42,36 @@ export const AppRoutes = () => (
 
 const ScrollManager = () => {
   const { pathname, hash, key } = useLocation();
+  const lastPathname = useRef(pathname);
 
   useEffect(() => {
-    if (hash) {
-      document.getElementById(hash.slice(1))?.scrollIntoView();
-    } else {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+    // Halaman baru langsung mulai dari atas. Di halaman yang sama, naik dengan halus.
+    const isSamePage = lastPathname.current === pathname;
+    lastPathname.current = pathname;
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: isSamePage ? 'auto' : 'instant' });
+      return undefined;
     }
+
+    const scrollToSection = (behavior) =>
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior });
+    if (document.readyState === 'complete') {
+      scrollToSection('auto');
+      return undefined;
+    }
+
+    // Dibuka langsung lewat link: tinggi halaman masih berubah sampai font selesai dimuat.
+    let cancelled = false;
+    const settle = async () => {
+      await document.fonts.ready;
+      if (!cancelled) scrollToSection('instant');
+    };
+    scrollToSection('instant');
+    window.addEventListener('load', settle, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', settle);
+    };
   }, [pathname, hash, key]);
 
   return null;

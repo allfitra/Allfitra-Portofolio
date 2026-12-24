@@ -40,10 +40,8 @@ Copy `.env.example` to `.env`. Every variable starting with `VITE_` ends up in t
 
 ## Security setup
 
-Login screens only hide the interface. The data is protected by these rules, which must be installed by hand:
+These rules protect the data and must be installed by hand:
 
-1. Firebase Console > Authentication: enable Email/Password and create one admin user.
-2. Put that user's UID in `firestore.rules`, then publish it in Firestore > Rules.
-3. Open `/world-cup-admin`, sign in, and run "Bersihkan Data Peserta" once.
-4. Supabase > Authentication: create one user and turn off public sign-ups.
-5. Put that user's UID in `supabase/policies.sql`, then run it in the SQL Editor. Any other app using `money_management` must sign in too.
+1. Firebase Console > Firestore > Rules: publish `firestore.rules`. Messages are public to read by choice (`/230701` has no login); editing and deleting is only possible from the console.
+2. Supabase > Authentication: create one user and turn off public sign-ups.
+3. Put that user's UID in `supabase/policies.sql`, then run it in the SQL Editor. Any other app using `money_management` must sign in too.

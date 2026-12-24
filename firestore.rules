@@ -2,11 +2,6 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Ganti dengan User UID akun admin (Firebase Console > Authentication > Users).
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == 'GANTI_DENGAN_UID_ADMIN';
-    }
-
     function isValidMessage(data) {
       return data.keys().hasOnly(['username', 'message', 'createdAt'])
         && data.keys().hasAll(['username', 'message', 'createdAt'])
@@ -15,32 +10,11 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() <= 30;
     }
 
-    // Siapa pun boleh mengirim pesan, hanya admin yang boleh membaca.
+    // Siapa pun boleh mengirim dan membaca pesan (halaman /230701 sengaja tanpa login).
+    // Mengubah dan menghapus hanya lewat Firebase Console.
     match /message/{id} {
       allow create: if isValidMessage(request.resource.data);
-      allow read, delete: if isAdmin();
-    }
-
-    // Arsip World Cup 2026: publik hanya bisa melihat.
-    match /worldCup/{id} {
       allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /worldCupv2/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /worldCupResult/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /worldcupv2Result/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /privateContacts/{id} {
-      allow read, write: if isAdmin();
     }
 
     // Koleksi lain otomatis ditolak.
